@@ -59,9 +59,34 @@ export interface Chapter {
 
 export interface SelectedElement {
   anchor: Anchor
+  pmId?: string
   tag: string
   label: string
   text: string
+}
+
+export interface LinkDemo {
+  route?: string
+  state?: string
+}
+
+export interface LinkItem {
+  id: string
+  title: string
+  prdSection?: string
+  demo?: LinkDemo | null
+  flow?: string[]
+  anchors?: string[]
+}
+
+export interface LinkCategory {
+  id: string
+  title: string
+  items: LinkItem[]
+}
+
+export interface LinksFile {
+  categories: LinkCategory[]
 }
 
 export function sameAnchor(a: Anchor, b: Anchor): boolean {
@@ -153,4 +178,63 @@ export function replaceChapter(
     ...newContent.split('\n'),
     ...lines.slice(chapter.contentEnd)
   ].join('\n')
+}
+
+export function chapterBySection(
+  chapters: Chapter[],
+  section?: string
+): Chapter | null {
+  const value = (section || '').trim()
+  if (!value) return null
+  return (
+    chapters.find(
+      (chapter) =>
+        chapter.title === value ||
+        chapter.title.startsWith(`${value} `) ||
+        chapter.title.startsWith(`${value}　`)
+    ) || null
+  )
+}
+
+export function parseLinks(
+  raw: string,
+  chapters: Chapter[]
+): LinkCategory[] {
+  try {
+    const data = JSON.parse(raw) as LinksFile
+    if (Array.isArray(data.categories) && data.categories.length > 0) {
+      return data.categories
+    }
+  } catch {
+    /* fall through to the chapter fallback */
+  }
+  if (chapters.length === 0) return []
+  return [
+    {
+      id: 'prd',
+      title: 'PRD 章节',
+      items: chapters.map((chapter) => ({
+        id: chapter.id,
+        title: chapter.title,
+        prdSection: chapter.title,
+        demo: null,
+        flow: [],
+        anchors: []
+      }))
+    }
+  ]
+}
+
+export function demoTarget(base: string, demo?: LinkDemo | null): string {
+  if (!demo) return base
+  try {
+    const url = new URL(base)
+    if (demo.route) url.pathname = demo.route
+    if (demo.state) url.searchParams.set('s', demo.state)
+    else url.searchParams.delete('s')
+    url.hash = ''
+    return url.toString()
+  } catch {
+    return base
+  }
 }

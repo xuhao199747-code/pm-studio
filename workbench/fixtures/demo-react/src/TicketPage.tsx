@@ -58,6 +58,12 @@ export default function TicketPage() {
   }, [toast])
 
   useEffect(() => {
+    const state = new URLSearchParams(window.location.search).get('s')
+    if (state === 'new') setCreating(true)
+    if (state === 'detail') setOpenId(initialTickets[0]?.id ?? null)
+  }, [])
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setCreating(false)
@@ -255,7 +261,10 @@ export default function TicketPage() {
             </button>
             <div className="code">{current.code}</div>
             <h3>{current.title}</h3>
-            <span className={'tag ' + statusClass(current.status)}>
+            <span
+              className={'tag ' + statusClass(current.status)}
+              data-pm-id="detail-status"
+            >
               {current.status}
             </span>
           </div>
@@ -307,7 +316,7 @@ export default function TicketPage() {
                 onChange={(event) => setNote(event.target.value)}
               />
             )}
-            <div className="actions">
+            <div className="actions" data-pm-id="detail-actions">
               {current.status === '待受理' && (
                 <button
                   className="btn btn-sm btn-primary"

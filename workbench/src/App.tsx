@@ -10,8 +10,13 @@ import {
   type Chapter,
   type FieldDef,
   type Flow,
+  type LinkCategory,
+  type LinkItem,
   type SelectedElement,
+  chapterBySection,
+  demoTarget,
   parseChapters,
+  parseLinks,
   readText,
   replaceChapter,
   sameAnchor,
@@ -48,6 +53,11 @@ interface Pin {
   label: string
 }
 
+interface Selection {
+  categoryId: string
+  itemId: string
+}
+
 function featurePath(feature: string, file: string) {
   return `.pm/features/${feature}/${file}`
 }
@@ -75,6 +85,23 @@ function parseJson<T>(raw: string, fallback: T): T {
   }
 }
 
+function readHashSelection(): Selection | null {
+  const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+  const [categoryId, itemId] = raw.split('/')
+  if (!categoryId || !itemId) return null
+  return { categoryId, itemId }
+}
+
+function writeHashSelection(selection: Selection | null) {
+  const url = new URL(window.location.href)
+  url.hash = selection
+    ? `${encodeURIComponent(selection.categoryId)}/${encodeURIComponent(
+        selection.itemId
+      )}`
+    : ''
+  window.history.replaceState(null, '', url.toString())
+}
+
 export default function App() {
   const [feature] = useState<string>(() => {
     const fromUrl = PARAMS.get('feature')
@@ -87,10 +114,13 @@ export default function App() {
   const [flow, setFlow] = useState<Flow>({ nodes: [], edges: [] })
   const [fields, setFields] = useState<FieldDef[]>([])
   const [changes, setChanges] = useState('')
+  const [links, setLinks] = useState<LinkCategory[]>([])
+  const [selection, setSelection] = useState<Selection | null>(null)
   const [annotations, setAnnotations] = useState<Annotation[]>([])
   const [chapterId, setChapterId] = useState<string>('')
   const [rightTab, setRightTab] = useState<RightTab>('prd')
   const [bubble, setBubble] = useState<Bubble | null>(null)
+  const [picking, setPicking] = useState(false)
   const [noteDraft, setNoteDraft] = useState('')
   const [editingNote, setEditingNote] = useState(false)
   const [status, setStatus] = useState('')
@@ -99,9 +129,10 @@ export default function App() {
   const [logicalHeight, setLogicalHeight] = useState(900)
   const [zoomMode, setZoomMode] = useState<'fit' | '100'>('fit')
   const [mode, setMode] = useState<WorkMode>('edit')
-  const [target, setTarget] = useState(
+  const [baseTarget, setBaseTarget] = useState(
     URL_TARGET || 'http://127.0.0.1:5179'
   )
+  const [heldSource, setHeldSource] = useState('')
 
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -109,10 +140,59 @@ export default function App() {
   const scaleRef = useRef(1)
   const prdTimer = useRef<number | undefined>(undefined)
   const statusTimer = useRef<number | undefined>(undefined)
+  const focusNext = useRef(false)
+  const pickingRef = useRef(false)
 
   const chapters = useMemo(() => parseChapters(fullPrd), [fullPrd])
+  const selectedCategory = useMemo(
+    () => links.find((category) => category.id === selection?.categoryId) || null,
+    [links, selection]
+  )
+  const selectedItem = useMemo(
+    () =>
+      selectedCategory?.items.find((item) => item.id === selection?.itemId) ||
+      null,
+    [selectedCategory, selection]
+  )
+  const demoSource = useMemo(
+    () =>
+      selectedItem?.demo
+        ? demoTarget(baseTarget, selectedItem.demo)
+        : heldSource || baseTarget,
+    [baseTarget, heldSource, selectedItem]
+  )
   const currentChapter =
     chapters.find((c) => c.id === chapterId) || chapters[0] || null
+
+  const nodeLinks = useMemo(() => {
+    const map = new Map<
+      string,
+      { categoryId: string; item: LinkItem }
+    >()
+    for (const category of links) {
+      for (const item of category.items) {
+        for (const nodeId of item.flow || []) {
+          if (!map.has(nodeId)) map.set(nodeId, { categoryId: category.id, item })
+        }
+      }
+    }
+    return map
+  }, [links])
+
+  const anchorLinks = useMemo(() => {
+    const map = new Map<
+      string,
+      { categoryId: string; item: LinkItem }
+    >()
+    for (const category of links) {
+      for (const item of category.items) {
+        for (const anchor of item.anchors || []) {
+          if (!map.has(anchor)) map.set(anchor, { categoryId: category.id, item })
+        }
+      }
+    }
+    return map
+  }, [links])
 
   const flash = useCallback((message: string) => {
     setStatus(message)
@@ -125,7 +205,7 @@ export default function App() {
       .then((raw) => {
         const cfg = parseJson<{ target?: string }>(raw, {})
         if (cfg.target && !URL_TARGET) {
-          setTarget(cfg.target)
+          setBaseTarget(cfg.target)
         }
       })
       .catch(() => undefined)
@@ -144,8 +224,9 @@ export default function App() {
       readText(featurePath(feature, 'flow.json')).catch(() => ''),
       readText(featurePath(feature, 'fields.json')).catch(() => ''),
       readText(featurePath(feature, 'changes.md')).catch(() => ''),
-      readText(featurePath(feature, 'annotations.json')).catch(() => '[]')
-    ]).then(([metaRaw, prd, flowRaw, fieldsRaw, changesRaw, annRaw]) => {
+      readText(featurePath(feature, 'annotations.json')).catch(() => '[]'),
+      readText(featurePath(feature, 'links.json')).catch(() => '')
+    ]).then(([metaRaw, prd, flowRaw, fieldsRaw, changesRaw, annRaw, linksRaw]) => {
       if (cancelled) return
       const meta = parseJson<{ name?: string; description?: string }>(
         metaRaw,
@@ -161,7 +242,35 @@ export default function App() {
       annotationsRef.current = anns
       setAnnotations(anns)
       const parsed = parseChapters(prd)
-      setChapterId(parsed[0]?.id || '')
+      const parsedLinks = parseLinks(linksRaw, parsed)
+      setLinks(parsedLinks)
+      const fromHash = readHashSelection()
+      const hashHit = fromHash
+        ? parsedLinks
+            .find((category) => category.id === fromHash.categoryId)
+            ?.items.find((item) => item.id === fromHash.itemId)
+        : undefined
+      const firstItem =
+        parsedLinks
+          .flatMap((category) =>
+            category.items.map((item) => ({ category, item }))
+          )
+          .find((entry) => !!entry.item.demo) || null
+      const initial =
+        hashHit && fromHash
+          ? fromHash
+          : firstItem
+            ? { categoryId: firstItem.category.id, itemId: firstItem.item.id }
+            : null
+      setSelection(initial)
+      const initialSection = initial
+        ? parsedLinks
+            .find((category) => category.id === initial.categoryId)
+            ?.items.find((item) => item.id === initial.itemId)?.prdSection
+        : ''
+      const initialChapter =
+        chapterBySection(parsed, initialSection) || parsed[0]
+      setChapterId(initialChapter?.id || '')
       setPins([])
       setTimeout(() => recomputePins(anns), 120)
     })
@@ -287,10 +396,143 @@ export default function App() {
     )
   }, [mode])
 
+  const postLink = useCallback((anchors: string[], focus: boolean) => {
+    const win = iframeRef.current?.contentWindow
+    if (!win) return
+    win.postMessage(
+      {
+        source: 'pm-workbench',
+        type: 'pm:link',
+        anchors,
+        focus
+      },
+      '*'
+    )
+  }, [])
+
+  const sendLink = useCallback(
+    (focus = false) => {
+      postLink(selectedItem?.anchors || [], focus)
+    },
+    [postLink, selectedItem]
+  )
+
+  const selectItem = useCallback(
+    (categoryId: string, item: LinkItem) => {
+      const next = { categoryId, itemId: item.id }
+      setPicking(false)
+      setSelection(next)
+      writeHashSelection(next)
+      const chapter = chapterBySection(chapters, item.prdSection)
+      if (chapter) setChapterId(chapter.id)
+      if (!item.demo) flash('这个条目还没有关联原型')
+      focusNext.current = true
+      postLink(item.anchors || [], true)
+      window.setTimeout(() => {
+        focusNext.current = false
+      }, 900)
+    },
+    [chapters, flash, postLink]
+  )
+
+  const focusDemo = useCallback(() => {
+    if (!selectedItem?.demo) return
+    sendLink(true)
+  }, [selectedItem, sendLink])
+
+  const startLinkPick = useCallback(() => {
+    if (picking) {
+      setPicking(false)
+      flash('已取消关联')
+      return
+    }
+    if (mode !== 'edit') setMode('edit')
+    setPicking(true)
+    flash('去 Demo 里点一个元素')
+  }, [picking, mode, flash])
+
+  const applyLinkPick = useCallback(
+    async (pmId: string) => {
+      if (!selection) return
+      const win = iframeRef.current?.contentWindow
+      let route = ''
+      let state = ''
+      try {
+        const url = new URL(win?.location.href || baseTarget)
+        route = url.pathname
+        state = url.searchParams.get('s') || ''
+      } catch {
+        return
+      }
+      const next = links.map((category) => {
+        if (category.id !== selection.categoryId) return category
+        return {
+          ...category,
+          items: category.items.map((item) => {
+            if (item.id !== selection.itemId) return item
+            const anchors = new Set(item.anchors || [])
+            anchors.add(pmId)
+            return {
+              ...item,
+              demo: { route, ...(state ? { state } : {}) },
+              anchors: Array.from(anchors)
+            }
+          })
+        }
+      })
+      setLinks(next)
+      setPicking(false)
+      try {
+        await saveText(
+          featurePath(feature, 'links.json'),
+          JSON.stringify({ categories: next }, null, 2)
+        )
+        flash('已关联原型')
+      } catch (err) {
+        flash('关联失败：' + (err as Error).message)
+      }
+    },
+    [baseTarget, feature, flash, links, selection]
+  )
+
+  useEffect(() => {
+    pickingRef.current = picking
+  }, [picking])
+
+  useEffect(() => {
+    if (selectedItem?.demo) {
+      setHeldSource(demoTarget(baseTarget, selectedItem.demo))
+    }
+  }, [baseTarget, selectedItem])
+
   useEffect(() => {
     if (mode !== 'edit') setBubble(null)
     sendMode()
   }, [mode, sendMode])
+
+  useEffect(() => {
+    if (!selection || !selectedItem) return
+    postLink(selectedItem.anchors || [], focusNext.current)
+  }, [selection, selectedItem, postLink])
+
+  useEffect(() => {
+    if (selection) writeHashSelection(selection)
+  }, [selection])
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = readHashSelection()
+      if (!next) return
+      const category = links.find((entry) => entry.id === next.categoryId)
+      const item = category?.items.find((entry) => entry.id === next.itemId)
+      if (!item) return
+      setSelection(next)
+      const chapter = chapterBySection(chapters, item.prdSection)
+      if (chapter) setChapterId(chapter.id)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [chapters, links])
 
   useEffect(() => {
     recomputePins()
@@ -304,10 +546,25 @@ export default function App() {
       const data = event.data
       if (!data || data.source !== 'pm-demo') return
       if (data.type === 'pm:select') {
-        openBubble(data.payload as SelectedElement)
+        const payload = data.payload as SelectedElement
+        const pmId =
+          payload.pmId ||
+          (payload.anchor.kind === 'data-pm-id' ? payload.anchor.value : '')
+        if (pickingRef.current) {
+          if (pmId) {
+            void applyLinkPick(pmId)
+          } else {
+            flash('这个元素没有 data-pm-id，换一个再点')
+          }
+          return
+        }
+        const hit = pmId ? anchorLinks.get(pmId) : undefined
+        if (hit) selectItem(hit.categoryId, hit.item)
+        openBubble(payload)
       }
       if (data.type === 'pm:ready') {
         sendMode()
+        sendLink()
       }
       if (data.type === 'pm:viewport') {
         recomputePins()
@@ -316,7 +573,17 @@ export default function App() {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [openBubble, recomputePins, refreshBubble, sendMode])
+  }, [
+    anchorLinks,
+    applyLinkPick,
+    flash,
+    openBubble,
+    recomputePins,
+    refreshBubble,
+    selectItem,
+    sendLink,
+    sendMode
+  ])
 
   const saveNote = useCallback(async () => {
     if (!bubble) return
@@ -406,19 +673,12 @@ export default function App() {
   const handleIframeLoad = () => {
     setTimeout(() => {
       recomputePins()
+      refreshBubble()
       sendMode()
+      sendLink(focusNext.current)
+      focusNext.current = false
     }, 120)
   }
-
-  const groupedChapters = useMemo(() => {
-    const groups: { category: string; chapters: Chapter[] }[] = []
-    for (const chapter of chapters) {
-      const last = groups[groups.length - 1]
-      if (last && last.category === chapter.category) last.chapters.push(chapter)
-      else groups.push({ category: chapter.category, chapters: [chapter] })
-    }
-    return groups
-  }, [chapters])
 
   const mermaidSource = useMemo(() => {
     const lines = ['flowchart TD']
@@ -463,7 +723,7 @@ export default function App() {
       )
       return
     }
-    window.location.href = target
+    window.location.href = demoSource
   }
 
   return (
@@ -513,39 +773,56 @@ export default function App() {
 
       <div className="body">
         <aside className="left">
-          <div className="left-title">本次需求章节</div>
-          {groupedChapters.length === 0 && (
-            <div className="muted pad">PRD 里还没有章节</div>
+          <div className="left-title">本次需求</div>
+          {links.length === 0 && (
+            <div className="muted pad">还没有分类配置</div>
           )}
-          {groupedChapters.map((group) => (
-            <div key={group.category || 'flat'} className="group">
-              {group.category && (
-                <div className="group-title">{group.category}</div>
-              )}
-              {group.chapters.map((chapter) => (
-                <button
-                  key={chapter.id}
-                  className={
-                    currentChapter?.id === chapter.id
-                      ? 'chapter active'
-                      : 'chapter'
-                  }
-                  onClick={() => {
-                    setChapterId(chapter.id)
-                    setRightTab('prd')
-                  }}
-                >
-                  {chapter.title}
-                </button>
-              ))}
+          {links.map((category) => (
+            <div key={category.id} className="group">
+              <div className="group-title">{category.title}</div>
+              {category.items.map((item) => {
+                const active = selection?.itemId === item.id
+                return (
+                  <button
+                    key={item.id}
+                    className={active ? 'chapter active' : 'chapter'}
+                    onClick={() => selectItem(category.id, item)}
+                    title={
+                      item.demo
+                        ? `原型：${item.demo.route || '/'}${
+                            item.demo.state ? `?s=${item.demo.state}` : ''
+                          }`
+                        : '未关联原型'
+                    }
+                  >
+                    <span
+                      className={item.demo ? 'dot on' : 'dot'}
+                      aria-hidden="true"
+                    />
+                    <span className="chapter-text">{item.title}</span>
+                    {item.prdSection && (
+                      <span className="chapter-sec">{item.prdSection}</span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
           ))}
           <div className="left-foot">
-            <div className="muted">标注 {annotations.length} 条</div>
+            <div className="muted">
+              已关联{' '}
+              {links.reduce(
+                (total, category) =>
+                  total + category.items.filter((item) => !!item.demo).length,
+                0
+              )}{' '}
+              / {links.reduce((total, category) => total + category.items.length, 0)} ·
+              备注 {annotations.length}
+            </div>
             <div className="left-hint">
               {mode === 'edit'
-                ? '编辑中：可改 MD，点 Demo 元素可写备注'
-                : '评审中：内容只读，Demo 可正常点击'}
+                ? '点左侧看原型，点 Demo 元素写备注'
+                : '评审中：内容只读，Demo 可正常操作'}
             </div>
           </div>
         </aside>
@@ -556,10 +833,10 @@ export default function App() {
             style={{ width: DESIGN_WIDTH * scale, height: logicalHeight * scale }}
           >
             <iframe
-              key={target}
+              key={demoSource}
               ref={iframeRef}
               title="Demo"
-              src={iframeSrc(target)}
+              src={iframeSrc(demoSource)}
               style={{
                 width: DESIGN_WIDTH,
                 height: logicalHeight,
@@ -689,9 +966,38 @@ export default function App() {
           <div className="right-body">
             {rightTab === 'prd' && (
               <div className="pane">
+                <div className="crumb">
+                  <span className="crumb-muted">
+                    {selectedCategory?.title || currentChapter?.category || 'PRD'}
+                  </span>
+                  <span className="crumb-sep">/</span>
+                  <span className="crumb-strong">
+                    {selectedItem?.title || currentChapter?.title || '未选择'}
+                  </span>
+                  {selectedItem?.prdSection && (
+                    <span className="crumb-sec">
+                      {selectedItem.prdSection}
+                    </span>
+                  )}
+                  {selectedItem &&
+                    (selectedItem.demo ? (
+                      <button className="link-chip on" onClick={focusDemo}>
+                        已关联原型
+                      </button>
+                    ) : (
+                      <button
+                        className={
+                          picking ? 'link-chip picking' : 'link-chip'
+                        }
+                        onClick={startLinkPick}
+                      >
+                        {picking ? '点 Demo 元素…（取消）' : '关联当前页面'}
+                      </button>
+                    ))}
+                </div>
                 <div className="pane-head">
                   {currentChapter
-                    ? `${currentChapter.category ? currentChapter.category + ' / ' : ''}${currentChapter.title}`
+                    ? currentChapter.title
                     : 'PRD'}
                   <span className="muted mini">
                     {mode === 'edit' ? '编辑中 · 停手 500ms 自动保存' : '评审中 · 只读'}
@@ -719,15 +1025,43 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {flow.nodes.map((node, index) => (
-                      <tr key={node.id}>
-                        <td>{index + 1}</td>
-                        <td>{node.name}</td>
-                        <td>{node.type}</td>
-                      </tr>
-                    ))}
+                    {flow.nodes.map((node, index) => {
+                      const active =
+                        !!selectedItem?.flow?.includes(node.id)
+                      const linked = nodeLinks.get(node.id)
+                      return (
+                        <tr
+                          key={node.id}
+                          className={[
+                            active ? 'flow-row active' : 'flow-row',
+                            linked ? 'clickable' : ''
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                          onClick={() => {
+                            if (linked) {
+                              selectItem(linked.categoryId, linked.item)
+                            }
+                          }}
+                          title={
+                            linked
+                              ? `跳到「${linked.item.title}」`
+                              : '这个步骤还没有关联条目'
+                          }
+                        >
+                          <td>{index + 1}</td>
+                          <td>{node.name}</td>
+                          <td>{node.type}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
+                <div className="flow-tip">
+                  {selectedItem
+                    ? `当前条目：${selectedItem.title}，上面高亮的是它经过的步骤`
+                    : '点左侧条目后，这里会高亮对应步骤'}
+                </div>
                 <div className="flow-edges">
                   {flow.edges.map((edge, index) => (
                     <div key={index} className="edge">

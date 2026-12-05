@@ -23,6 +23,70 @@
   var hoverBox = makeBox(HOVER_ID, '#4f8cff', 'rgba(79,140,255,0.12)')
   var selectBox = makeBox(SELECT_ID, '#22c55e', 'rgba(34,197,94,0.10)')
   var annotate = true
+  var linkTargets = []
+
+  var linkLayer = document.createElement('div')
+  linkLayer.id = '__pm_link_layer'
+  linkLayer.style.position = 'fixed'
+  linkLayer.style.inset = '0'
+  linkLayer.style.zIndex = '2147483645'
+  linkLayer.style.pointerEvents = 'none'
+  linkLayer.style.display = 'none'
+  document.body.appendChild(linkLayer)
+
+  function positionLinks() {
+    for (var i = 0; i < linkTargets.length; i++) {
+      var entry = linkTargets[i]
+      if (!entry.el || !entry.el.isConnected) {
+        entry.box.style.display = 'none'
+        continue
+      }
+      var r = entry.el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) {
+        entry.box.style.display = 'none'
+        continue
+      }
+      entry.box.style.display = 'block'
+      entry.box.style.left = r.left - 2 + 'px'
+      entry.box.style.top = r.top - 2 + 'px'
+      entry.box.style.width = r.width + 4 + 'px'
+      entry.box.style.height = r.height + 4 + 'px'
+    }
+  }
+
+  function clearLinks() {
+    linkLayer.innerHTML = ''
+    linkTargets = []
+    linkLayer.style.display = 'none'
+  }
+
+  function showLinks(anchors, focus) {
+    clearLinks()
+    if (!anchors || !anchors.length) return
+    anchors.forEach(function (value) {
+      var el = locateElement({ kind: 'data-pm-id', value: value })
+      if (!el) return
+      var box = document.createElement('div')
+      box.style.position = 'fixed'
+      box.style.border = '2px dashed #f59e0b'
+      box.style.background = 'rgba(245,158,11,0.07)'
+      box.style.borderRadius = '4px'
+      box.style.pointerEvents = 'none'
+      linkLayer.appendChild(box)
+      linkTargets.push({ el: el, box: box })
+    })
+    if (linkTargets.length) {
+      linkLayer.style.display = 'block'
+      positionLinks()
+      if (focus && linkTargets[0].el.scrollIntoView) {
+        linkTargets[0].el.scrollIntoView({
+          block: 'center',
+          behavior: 'smooth'
+        })
+        setTimeout(positionLinks, 380)
+      }
+    }
+  }
 
   function place(box, el) {
     if (!el) {
@@ -158,11 +222,15 @@
       event.stopPropagation()
       selectedEl = target
       refreshSelected()
+      var owner = target.closest
+        ? target.closest('[data-pm-id]')
+        : null
       post({
         source: 'pm-demo',
         type: 'pm:select',
         payload: {
           anchor: anchorOf(target),
+          pmId: owner ? owner.getAttribute('data-pm-id') : '',
           tag: target.tagName.toLowerCase(),
           label: labelOf(target),
           text: (target.textContent || '').trim().slice(0, 80)
@@ -176,6 +244,7 @@
     'scroll',
     function () {
       refreshSelected()
+      positionLinks()
       post({ source: 'pm-demo', type: 'pm:viewport' })
     },
     true
@@ -183,6 +252,7 @@
 
   window.addEventListener('resize', function () {
     refreshSelected()
+    positionLinks()
     post({ source: 'pm-demo', type: 'pm:viewport' })
   })
 
@@ -196,10 +266,14 @@
         selectBox.style.display = 'none'
       }
     }
+    if (data.type === 'pm:link') {
+      showLinks(data.anchors || [], !!data.focus)
+    }
   })
 
   window.__pmLocate = rectOf
   window.__pmAnchorOf = anchorOf
+  window.__pmLink = showLinks
 
   post({ source: 'pm-demo', type: 'pm:ready' })
 })()

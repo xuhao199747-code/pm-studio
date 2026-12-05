@@ -1,0 +1,90 @@
+{
+  "categories": [
+    {
+      "id": "list",
+      "title": "4.1 工单列表",
+      "items": [
+        {
+          "id": "list-overview",
+          "title": "列表与筛选",
+          "prdSection": "4.1",
+          "demo": { "route": "/tickets", "state": "list" },
+          "flow": ["s1"],
+          "anchors": [
+            "ticket-page-title",
+            "ticket-search",
+            "filter-status",
+            "filter-priority",
+            "ticket-table"
+          ]
+        },
+        {
+          "id": "list-empty",
+          "title": "空态与异常",
+          "prdSection": "4.1",
+          "demo": null,
+          "flow": [],
+          "anchors": []
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "title": "4.2 新建工单",
+      "items": [
+        {
+          "id": "create-open",
+          "title": "打开新建弹窗",
+          "prdSection": "4.2",
+          "demo": { "route": "/tickets", "state": "new" },
+          "flow": ["s2"],
+          "anchors": ["btn-new-ticket", "modal-new-ticket"]
+        },
+        {
+          "id": "create-submit",
+          "title": "填写与校验",
+          "prdSection": "4.2",
+          "demo": { "route": "/tickets", "state": "new" },
+          "flow": ["s3", "s4", "s5", "s6"],
+          "anchors": [
+            "field-title",
+            "field-desc",
+            "field-type",
+            "field-priority",
+            "btn-submit-ticket"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detail",
+      "title": "4.3 工单详情",
+      "items": [
+        {
+          "id": "detail-view",
+          "title": "查看详情",
+          "prdSection": "4.3",
+          "demo": { "route": "/tickets", "state": "detail" },
+          "flow": ["s7"],
+          "anchors": ["ticket-detail", "detail-note"]
+        },
+        {
+          "id": "detail-status",
+          "title": "状态流转",
+          "prdSection": "4.3",
+          "demo": { "route": "/tickets", "state": "detail" },
+          "flow": ["s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14"],
+          "anchors": [
+            "detail-status",
+            "detail-actions",
+            "action-accept",
+            "action-resolve",
+            "action-reject",
+            "action-close",
+            "action-reopen"
+          ]
+        }
+      ]
+    }
+  ]
+}

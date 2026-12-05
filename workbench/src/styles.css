@@ -156,7 +156,9 @@ textarea {
 }
 
 .chapter {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   width: 100%;
   text-align: left;
   padding: 9px 10px;
@@ -166,6 +168,7 @@ textarea {
   background: transparent;
   cursor: pointer;
   font-size: 13px;
+  line-height: 1.35;
 }
 
 .chapter:hover {
@@ -176,6 +179,39 @@ textarea {
   background: rgba(79, 140, 255, 0.16);
   border-color: rgba(79, 140, 255, 0.5);
   color: #cfe0ff;
+}
+
+.chapter-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-sec {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter.active .chapter-sec {
+  color: #93b4ff;
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #5b6474;
+  background: transparent;
+}
+
+.dot.on {
+  border-color: var(--accent-2);
+  background: var(--accent-2);
 }
 
 .left-foot {
@@ -416,6 +452,72 @@ textarea {
   padding: 12px 14px;
 }
 
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.crumb-muted,
+.crumb-sep {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.crumb-strong {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumb-sec {
+  flex: 0 0 auto;
+  color: #6b7280;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-chip {
+  margin-left: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.link-chip:hover {
+  color: var(--text);
+  border-color: #4a5262;
+}
+
+.link-chip.on {
+  color: #8fe3ad;
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.link-chip.on:hover {
+  border-color: rgba(34, 197, 94, 0.75);
+}
+
+.link-chip.picking {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.1);
+}
+
 .pane-head {
   display: flex;
   align-items: center;
@@ -466,6 +568,30 @@ textarea {
   margin: 12px 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+.flow-row.clickable {
+  cursor: pointer;
+}
+
+.flow-row.clickable:hover td {
+  background: rgba(79, 140, 255, 0.08);
+}
+
+.flow-row.active td {
+  background: rgba(79, 140, 255, 0.16);
+  color: #cfe0ff;
+}
+
+.flow-row.active td:nth-child(2) {
+  font-weight: 600;
+}
+
+.flow-tip {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .edge {

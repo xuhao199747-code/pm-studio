@@ -166,6 +166,7 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
   prd.md
   flow.json
   fields.json
+  links.json
   changes.md
   annotations.json
   history/
@@ -195,6 +196,34 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
 - 工作台用 iframe 加载 Demo，点元素弹气泡，旁边直接写；
 - 顶栏「编辑」可改文档、写备注；「评审」只读，Demo 可正常点击；
 - 标注按 `data-pm-id` → `id` → DOM 路径定位，不用像素坐标。
+- 左栏是分类，不是 PRD 目录；分类和条目来自 `links.json`。
+- 点左栏条目会同步右侧章节、Demo 的 `?s=` 状态和元素高亮；点 Demo 元素或流程节点会反向选中左栏。
+- 地址栏带 `#<分类id>/<条目id>`，刷新和分享都能回到同一个位置。
+
+`links.json` 的最小结构：
+
+```json
+{
+  "categories": [
+    {
+      "id": "list",
+      "title": "4.1 工单列表",
+      "items": [
+        {
+          "id": "list-overview",
+          "title": "列表与筛选",
+          "prdSection": "4.1",
+          "demo": { "route": "/tickets", "state": "list" },
+          "flow": ["s1"],
+          "anchors": ["ticket-table"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`demo` 为 `null` 表示这个条目还没关联原型，左栏显示空心圆；`anchors` 写 `data-pm-id`。
 
 没有工作台也能用：直接维护 `annotations.json`，或跳过标注。标注不是必填项。
 
