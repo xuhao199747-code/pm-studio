@@ -1,0 +1,11 @@
+{
+  "nodes": [
+    { "id": "e1", "name": "点击导出", "type": "action" },
+    { "id": "e2", "name": "校验当前筛选结果", "type": "rule" },
+    { "id": "e3", "name": "生成并下载 CSV", "type": "system" }
+  ],
+  "edges": [
+    { "from": "e1", "to": "e2" },
+    { "from": "e2", "to": "e3", "label": "有数据" }
+  ]
+}

@@ -7,18 +7,14 @@ import {
 } from 'react'
 import {
   type Annotation,
-  type Chapter,
+  type CatalogCategory,
+  type CatalogPrd,
   type FieldDef,
   type Flow,
-  type LinkCategory,
-  type LinkItem,
   type SelectedElement,
-  chapterBySection,
   demoTarget,
-  parseChapters,
-  parseLinks,
+  parseCatalog,
   readText,
-  replaceChapter,
   sameAnchor,
   saveText
 } from './pm'
@@ -55,7 +51,7 @@ interface Pin {
 
 interface Selection {
   categoryId: string
-  itemId: string
+  prdId: string
 }
 
 function featurePath(feature: string, file: string) {
@@ -87,26 +83,27 @@ function parseJson<T>(raw: string, fallback: T): T {
 
 function readHashSelection(): Selection | null {
   const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-  const [categoryId, itemId] = raw.split('/')
-  if (!categoryId || !itemId) return null
-  return { categoryId, itemId }
+  const [categoryId, prdId] = raw.split('/')
+  if (!categoryId || !prdId) return null
+  return { categoryId, prdId }
 }
 
 function writeHashSelection(selection: Selection | null) {
   const url = new URL(window.location.href)
   url.hash = selection
     ? `${encodeURIComponent(selection.categoryId)}/${encodeURIComponent(
-        selection.itemId
+        selection.prdId
       )}`
     : ''
   window.history.replaceState(null, '', url.toString())
 }
 
 export default function App() {
-  const [feature] = useState<string>(() => {
+  const [initialFeature] = useState<string>(() => {
     const fromUrl = PARAMS.get('feature')
     return fromUrl || localStorage.getItem('pm.feature') || DEFAULT_FEATURE
   })
+  const [catalog, setCatalog] = useState<CatalogCategory[]>([])
   const [featureName, setFeatureName] = useState('')
   const [featureDescription, setFeatureDescription] = useState('')
 
@@ -114,10 +111,8 @@ export default function App() {
   const [flow, setFlow] = useState<Flow>({ nodes: [], edges: [] })
   const [fields, setFields] = useState<FieldDef[]>([])
   const [changes, setChanges] = useState('')
-  const [links, setLinks] = useState<LinkCategory[]>([])
   const [selection, setSelection] = useState<Selection | null>(null)
   const [annotations, setAnnotations] = useState<Annotation[]>([])
-  const [chapterId, setChapterId] = useState<string>('')
   const [rightTab, setRightTab] = useState<RightTab>('prd')
   const [bubble, setBubble] = useState<Bubble | null>(null)
   const [picking, setPicking] = useState(false)
@@ -143,56 +138,55 @@ export default function App() {
   const focusNext = useRef(false)
   const pickingRef = useRef(false)
 
-  const chapters = useMemo(() => parseChapters(fullPrd), [fullPrd])
   const selectedCategory = useMemo(
-    () => links.find((category) => category.id === selection?.categoryId) || null,
-    [links, selection]
-  )
-  const selectedItem = useMemo(
     () =>
-      selectedCategory?.items.find((item) => item.id === selection?.itemId) ||
+      catalog.find((category) => category.id === selection?.categoryId) || null,
+    [catalog, selection]
+  )
+  const selectedPrd = useMemo(
+    () =>
+      selectedCategory?.prds.find((prd) => prd.id === selection?.prdId) ||
       null,
     [selectedCategory, selection]
   )
+  const feature = selectedPrd?.feature || initialFeature
   const demoSource = useMemo(
     () =>
-      selectedItem?.demo
-        ? demoTarget(baseTarget, selectedItem.demo)
+      selectedPrd?.demo
+        ? demoTarget(baseTarget, selectedPrd.demo)
         : heldSource || baseTarget,
-    [baseTarget, heldSource, selectedItem]
+    [baseTarget, heldSource, selectedPrd]
   )
-  const currentChapter =
-    chapters.find((c) => c.id === chapterId) || chapters[0] || null
 
   const nodeLinks = useMemo(() => {
     const map = new Map<
       string,
-      { categoryId: string; item: LinkItem }
+      { categoryId: string; prd: CatalogPrd }
     >()
-    for (const category of links) {
-      for (const item of category.items) {
-        for (const nodeId of item.flow || []) {
-          if (!map.has(nodeId)) map.set(nodeId, { categoryId: category.id, item })
+    for (const category of catalog) {
+      for (const prd of category.prds) {
+        for (const nodeId of prd.flow || []) {
+          if (!map.has(nodeId)) map.set(nodeId, { categoryId: category.id, prd })
         }
       }
     }
     return map
-  }, [links])
+  }, [catalog])
 
   const anchorLinks = useMemo(() => {
     const map = new Map<
       string,
-      { categoryId: string; item: LinkItem }
+      { categoryId: string; prd: CatalogPrd }
     >()
-    for (const category of links) {
-      for (const item of category.items) {
-        for (const anchor of item.anchors || []) {
-          if (!map.has(anchor)) map.set(anchor, { categoryId: category.id, item })
+    for (const category of catalog) {
+      for (const prd of category.prds) {
+        for (const anchor of prd.anchors || []) {
+          if (!map.has(anchor)) map.set(anchor, { categoryId: category.id, prd })
         }
       }
     }
     return map
-  }, [links])
+  }, [catalog])
 
   const flash = useCallback((message: string) => {
     setStatus(message)
@@ -212,27 +206,99 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    localStorage.setItem('pm.feature', feature)
-    const url = new URL(window.location.href)
-    url.searchParams.set('feature', feature)
-    window.history.replaceState(null, '', url.toString())
-
     let cancelled = false
+    readText('.pm/catalog.json')
+      .then((raw) => {
+        if (cancelled) return
+        const parsed = parseCatalog(raw)
+        const categories =
+          parsed.length > 0
+            ? parsed
+            : [
+                {
+                  id: 'default',
+                  title: 'PRD',
+                  prds: [
+                    {
+                      id: initialFeature,
+                      title: '当前 PRD',
+                      feature: initialFeature
+                    }
+                  ]
+                }
+              ]
+        setCatalog(categories)
+        const fromHash = readHashSelection()
+        const hashHit = fromHash
+          ? categories
+              .find((category) => category.id === fromHash.categoryId)
+              ?.prds.find((prd) => prd.id === fromHash.prdId)
+          : undefined
+        const preferredFeature =
+          PARAMS.get('feature') || localStorage.getItem('pm.feature')
+        const entries = categories.flatMap((category) =>
+          category.prds.map((prd) => ({ category, prd }))
+        )
+        const preferred = entries.find(
+          (entry) => entry.prd.feature === preferredFeature
+        )
+        const first = entries.find((entry) => !!entry.prd.demo) || entries[0]
+        const initial =
+          hashHit && fromHash
+            ? fromHash
+            : preferred
+              ? {
+                  categoryId: preferred.category.id,
+                  prdId: preferred.prd.id
+                }
+              : first
+                ? { categoryId: first.category.id, prdId: first.prd.id }
+                : null
+        setSelection(initial)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setCatalog([
+          {
+            id: 'default',
+            title: 'PRD',
+            prds: [
+              {
+                id: initialFeature,
+                title: '当前 PRD',
+                feature: initialFeature
+              }
+            ]
+          }
+        ])
+        setSelection({ categoryId: 'default', prdId: initialFeature })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initialFeature])
+
+  useEffect(() => {
+    const featureId = selectedPrd?.feature
+    if (!featureId) return
+    localStorage.setItem('pm.feature', featureId)
+    let cancelled = false
+    setBubble(null)
+    setPicking(false)
     Promise.all([
-      readText(featurePath(feature, 'feature.json')).catch(() => '{}'),
-      readText(featurePath(feature, 'prd.md')).catch(() => ''),
-      readText(featurePath(feature, 'flow.json')).catch(() => ''),
-      readText(featurePath(feature, 'fields.json')).catch(() => ''),
-      readText(featurePath(feature, 'changes.md')).catch(() => ''),
-      readText(featurePath(feature, 'annotations.json')).catch(() => '[]'),
-      readText(featurePath(feature, 'links.json')).catch(() => '')
-    ]).then(([metaRaw, prd, flowRaw, fieldsRaw, changesRaw, annRaw, linksRaw]) => {
+      readText(featurePath(featureId, 'feature.json')).catch(() => '{}'),
+      readText(featurePath(featureId, 'prd.md')).catch(() => ''),
+      readText(featurePath(featureId, 'flow.json')).catch(() => ''),
+      readText(featurePath(featureId, 'fields.json')).catch(() => ''),
+      readText(featurePath(featureId, 'changes.md')).catch(() => ''),
+      readText(featurePath(featureId, 'annotations.json')).catch(() => '[]')
+    ]).then(([metaRaw, prd, flowRaw, fieldsRaw, changesRaw, annRaw]) => {
       if (cancelled) return
       const meta = parseJson<{ name?: string; description?: string }>(
         metaRaw,
         {}
       )
-      setFeatureName(meta.name || feature)
+      setFeatureName(meta.name || featureId)
       setFeatureDescription(meta.description || '')
       setFullPrd(prd)
       setFlow(parseJson<Flow>(flowRaw, { nodes: [], edges: [] }))
@@ -241,43 +307,13 @@ export default function App() {
       const anns = parseJson<Annotation[]>(annRaw, [])
       annotationsRef.current = anns
       setAnnotations(anns)
-      const parsed = parseChapters(prd)
-      const parsedLinks = parseLinks(linksRaw, parsed)
-      setLinks(parsedLinks)
-      const fromHash = readHashSelection()
-      const hashHit = fromHash
-        ? parsedLinks
-            .find((category) => category.id === fromHash.categoryId)
-            ?.items.find((item) => item.id === fromHash.itemId)
-        : undefined
-      const firstItem =
-        parsedLinks
-          .flatMap((category) =>
-            category.items.map((item) => ({ category, item }))
-          )
-          .find((entry) => !!entry.item.demo) || null
-      const initial =
-        hashHit && fromHash
-          ? fromHash
-          : firstItem
-            ? { categoryId: firstItem.category.id, itemId: firstItem.item.id }
-            : null
-      setSelection(initial)
-      const initialSection = initial
-        ? parsedLinks
-            .find((category) => category.id === initial.categoryId)
-            ?.items.find((item) => item.id === initial.itemId)?.prdSection
-        : ''
-      const initialChapter =
-        chapterBySection(parsed, initialSection) || parsed[0]
-      setChapterId(initialChapter?.id || '')
       setPins([])
       setTimeout(() => recomputePins(anns), 120)
     })
     return () => {
       cancelled = true
     }
-  }, [feature])
+  }, [selectedPrd?.feature])
 
   useEffect(() => {
     scaleRef.current = scale
@@ -412,33 +448,32 @@ export default function App() {
 
   const sendLink = useCallback(
     (focus = false) => {
-      postLink(selectedItem?.anchors || [], focus)
+      postLink(selectedPrd?.anchors || [], focus)
     },
-    [postLink, selectedItem]
+    [postLink, selectedPrd]
   )
 
-  const selectItem = useCallback(
-    (categoryId: string, item: LinkItem) => {
-      const next = { categoryId, itemId: item.id }
+  const selectPrd = useCallback(
+    (categoryId: string, prd: CatalogPrd, keepTab = false) => {
+      const next = { categoryId, prdId: prd.id }
       setPicking(false)
       setSelection(next)
       writeHashSelection(next)
-      const chapter = chapterBySection(chapters, item.prdSection)
-      if (chapter) setChapterId(chapter.id)
-      if (!item.demo) flash('这个条目还没有关联原型')
+      if (!keepTab) setRightTab('prd')
+      if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
-      postLink(item.anchors || [], true)
+      postLink(prd.anchors || [], true)
       window.setTimeout(() => {
         focusNext.current = false
       }, 900)
     },
-    [chapters, flash, postLink]
+    [flash, postLink]
   )
 
   const focusDemo = useCallback(() => {
-    if (!selectedItem?.demo) return
+    if (!selectedPrd?.demo) return
     sendLink(true)
-  }, [selectedItem, sendLink])
+  }, [selectedPrd, sendLink])
 
   const startLinkPick = useCallback(() => {
     if (picking) {
@@ -464,27 +499,27 @@ export default function App() {
       } catch {
         return
       }
-      const next = links.map((category) => {
+      const next = catalog.map((category) => {
         if (category.id !== selection.categoryId) return category
         return {
           ...category,
-          items: category.items.map((item) => {
-            if (item.id !== selection.itemId) return item
-            const anchors = new Set(item.anchors || [])
+          prds: category.prds.map((prd) => {
+            if (prd.id !== selection.prdId) return prd
+            const anchors = new Set(prd.anchors || [])
             anchors.add(pmId)
             return {
-              ...item,
+              ...prd,
               demo: { route, ...(state ? { state } : {}) },
               anchors: Array.from(anchors)
             }
           })
         }
       })
-      setLinks(next)
+      setCatalog(next)
       setPicking(false)
       try {
         await saveText(
-          featurePath(feature, 'links.json'),
+          '.pm/catalog.json',
           JSON.stringify({ categories: next }, null, 2)
         )
         flash('已关联原型')
@@ -492,7 +527,7 @@ export default function App() {
         flash('关联失败：' + (err as Error).message)
       }
     },
-    [baseTarget, feature, flash, links, selection]
+    [baseTarget, catalog, flash, selection]
   )
 
   useEffect(() => {
@@ -500,10 +535,10 @@ export default function App() {
   }, [picking])
 
   useEffect(() => {
-    if (selectedItem?.demo) {
-      setHeldSource(demoTarget(baseTarget, selectedItem.demo))
+    if (selectedPrd?.demo) {
+      setHeldSource(demoTarget(baseTarget, selectedPrd.demo))
     }
-  }, [baseTarget, selectedItem])
+  }, [baseTarget, selectedPrd])
 
   useEffect(() => {
     if (mode !== 'edit') setBubble(null)
@@ -511,9 +546,9 @@ export default function App() {
   }, [mode, sendMode])
 
   useEffect(() => {
-    if (!selection || !selectedItem) return
-    postLink(selectedItem.anchors || [], focusNext.current)
-  }, [selection, selectedItem, postLink])
+    if (!selection || !selectedPrd) return
+    postLink(selectedPrd.anchors || [], focusNext.current)
+  }, [selection, selectedPrd, postLink])
 
   useEffect(() => {
     if (selection) writeHashSelection(selection)
@@ -523,16 +558,14 @@ export default function App() {
     const onHashChange = () => {
       const next = readHashSelection()
       if (!next) return
-      const category = links.find((entry) => entry.id === next.categoryId)
-      const item = category?.items.find((entry) => entry.id === next.itemId)
-      if (!item) return
+      const category = catalog.find((entry) => entry.id === next.categoryId)
+      const prd = category?.prds.find((entry) => entry.id === next.prdId)
+      if (!prd) return
       setSelection(next)
-      const chapter = chapterBySection(chapters, item.prdSection)
-      if (chapter) setChapterId(chapter.id)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [chapters, links])
+  }, [catalog])
 
   useEffect(() => {
     recomputePins()
@@ -559,7 +592,7 @@ export default function App() {
           return
         }
         const hit = pmId ? anchorLinks.get(pmId) : undefined
-        if (hit) selectItem(hit.categoryId, hit.item)
+        if (hit) selectPrd(hit.categoryId, hit.prd, true)
         openBubble(payload)
       }
       if (data.type === 'pm:ready') {
@@ -580,7 +613,7 @@ export default function App() {
     openBubble,
     recomputePins,
     refreshBubble,
-    selectItem,
+    selectPrd,
     sendLink,
     sendMode
   ])
@@ -654,20 +687,18 @@ export default function App() {
   const onPrdChange = useCallback(
     (value: string) => {
       if (mode !== 'edit') return
-      if (!currentChapter) return
-      const next = replaceChapter(fullPrd, currentChapter, value)
-      setFullPrd(next)
+      setFullPrd(value)
       window.clearTimeout(prdTimer.current)
       prdTimer.current = window.setTimeout(async () => {
         try {
-          await saveText(featurePath(feature, 'prd.md'), next)
+          await saveText(featurePath(feature, 'prd.md'), value)
           flash('PRD 已保存')
         } catch (err) {
           flash('PRD 保存失败：' + (err as Error).message)
         }
       }, 500)
     },
-    [mode, fullPrd, currentChapter, feature, flash]
+    [mode, feature, flash]
   )
 
   const handleIframeLoad = () => {
@@ -732,9 +763,14 @@ export default function App() {
         <div className="brand">PRD 工作台</div>
         <div
           className="review-title"
-          title={featureDescription || `${featureName}（${feature}）`}
+          title={
+            featureDescription ||
+            `${selectedPrd?.title || featureName}（${feature}）`
+          }
         >
-          <span className="review-name">{featureName || feature}</span>
+          <span className="review-name">
+            {selectedPrd?.title || featureName || feature}
+          </span>
         </div>
         <div className="top-actions">
           <div className="segmented" role="group" aria-label="画布缩放">
@@ -773,36 +809,33 @@ export default function App() {
 
       <div className="body">
         <aside className="left">
-          <div className="left-title">本次需求</div>
-          {links.length === 0 && (
-            <div className="muted pad">还没有分类配置</div>
+          <div className="left-title">PRD 库</div>
+          {catalog.length === 0 && (
+            <div className="muted pad">还没有 PRD 目录</div>
           )}
-          {links.map((category) => (
+          {catalog.map((category) => (
             <div key={category.id} className="group">
               <div className="group-title">{category.title}</div>
-              {category.items.map((item) => {
-                const active = selection?.itemId === item.id
+              {category.prds.map((prd) => {
+                const active = selection?.prdId === prd.id
                 return (
                   <button
-                    key={item.id}
+                    key={prd.id}
                     className={active ? 'chapter active' : 'chapter'}
-                    onClick={() => selectItem(category.id, item)}
+                    onClick={() => selectPrd(category.id, prd)}
                     title={
-                      item.demo
-                        ? `原型：${item.demo.route || '/'}${
-                            item.demo.state ? `?s=${item.demo.state}` : ''
+                      prd.demo
+                        ? `原型：${prd.demo.route || '/'}${
+                            prd.demo.state ? `?s=${prd.demo.state}` : ''
                           }`
                         : '未关联原型'
                     }
                   >
                     <span
-                      className={item.demo ? 'dot on' : 'dot'}
+                      className={prd.demo ? 'dot on' : 'dot'}
                       aria-hidden="true"
                     />
-                    <span className="chapter-text">{item.title}</span>
-                    {item.prdSection && (
-                      <span className="chapter-sec">{item.prdSection}</span>
-                    )}
+                    <span className="chapter-text">{prd.title}</span>
                   </button>
                 )
               })}
@@ -810,14 +843,17 @@ export default function App() {
           ))}
           <div className="left-foot">
             <div className="muted">
-              已关联{' '}
-              {links.reduce(
-                (total, category) =>
-                  total + category.items.filter((item) => !!item.demo).length,
+              {catalog.reduce(
+                (total, category) => total + category.prds.length,
                 0
               )}{' '}
-              / {links.reduce((total, category) => total + category.items.length, 0)} ·
-              备注 {annotations.length}
+              份 PRD · 已关联{' '}
+              {catalog.reduce(
+                (total, category) =>
+                  total + category.prds.filter((prd) => !!prd.demo).length,
+                0
+              )}{' '}
+              · 备注 {annotations.length}
             </div>
             <div className="left-hint">
               {mode === 'edit'
@@ -968,19 +1004,14 @@ export default function App() {
               <div className="pane">
                 <div className="crumb">
                   <span className="crumb-muted">
-                    {selectedCategory?.title || currentChapter?.category || 'PRD'}
+                    {selectedCategory?.title || 'PRD'}
                   </span>
                   <span className="crumb-sep">/</span>
                   <span className="crumb-strong">
-                    {selectedItem?.title || currentChapter?.title || '未选择'}
+                    {selectedPrd?.title || featureName || '未选择'}
                   </span>
-                  {selectedItem?.prdSection && (
-                    <span className="crumb-sec">
-                      {selectedItem.prdSection}
-                    </span>
-                  )}
-                  {selectedItem &&
-                    (selectedItem.demo ? (
+                  {selectedPrd &&
+                    (selectedPrd.demo ? (
                       <button className="link-chip on" onClick={focusDemo}>
                         已关联原型
                       </button>
@@ -996,19 +1027,17 @@ export default function App() {
                     ))}
                 </div>
                 <div className="pane-head">
-                  {currentChapter
-                    ? currentChapter.title
-                    : 'PRD'}
+                  PRD 正文
                   <span className="muted mini">
                     {mode === 'edit' ? '编辑中 · 停手 500ms 自动保存' : '评审中 · 只读'}
                   </span>
                 </div>
                 <textarea
                   className="prd-editor"
-                  value={currentChapter?.content ?? ''}
+                  value={fullPrd}
                   onChange={(e) => onPrdChange(e.target.value)}
                   readOnly={mode !== 'edit'}
-                  placeholder="这个章节还没有内容"
+                  placeholder="这份 PRD 还没有内容"
                 />
               </div>
             )}
@@ -1027,7 +1056,7 @@ export default function App() {
                   <tbody>
                     {flow.nodes.map((node, index) => {
                       const active =
-                        !!selectedItem?.flow?.includes(node.id)
+                        !!selectedPrd?.flow?.includes(node.id)
                       const linked = nodeLinks.get(node.id)
                       return (
                         <tr
@@ -1040,13 +1069,13 @@ export default function App() {
                             .join(' ')}
                           onClick={() => {
                             if (linked) {
-                              selectItem(linked.categoryId, linked.item)
+                              selectPrd(linked.categoryId, linked.prd, true)
                             }
                           }}
                           title={
                             linked
-                              ? `跳到「${linked.item.title}」`
-                              : '这个步骤还没有关联条目'
+                              ? `跳到「${linked.prd.title}」`
+                              : '这个步骤还没有关联 PRD'
                           }
                         >
                           <td>{index + 1}</td>
@@ -1058,9 +1087,9 @@ export default function App() {
                   </tbody>
                 </table>
                 <div className="flow-tip">
-                  {selectedItem
-                    ? `当前条目：${selectedItem.title}，上面高亮的是它经过的步骤`
-                    : '点左侧条目后，这里会高亮对应步骤'}
+                  {selectedPrd
+                    ? `当前 PRD：${selectedPrd.title}，上面高亮的是它经过的步骤`
+                    : '点左侧 PRD 后，这里会高亮对应步骤'}
                 </div>
                 <div className="flow-edges">
                   {flow.edges.map((edge, index) => (

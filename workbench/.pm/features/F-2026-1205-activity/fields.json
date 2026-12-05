@@ -1,0 +1,38 @@
+[
+  {
+    "name": "活动名称",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "2–60 字",
+    "module": "活动列表"
+  },
+  {
+    "name": "活动编号",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "系统生成",
+    "validation": "ACT-四位序号",
+    "module": "活动列表"
+  },
+  {
+    "name": "活动状态",
+    "type": "enum",
+    "required": "是",
+    "enum": "进行中 / 待开始 / 已结束",
+    "default": "待开始",
+    "validation": "按时间自动计算",
+    "module": "活动列表"
+  },
+  {
+    "name": "报名人数",
+    "type": "number",
+    "required": "否",
+    "enum": "",
+    "default": "0",
+    "validation": "大于等于 0，千分位展示",
+    "module": "活动列表"
+  }
+]

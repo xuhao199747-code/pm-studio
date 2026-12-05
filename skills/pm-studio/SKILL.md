@@ -161,12 +161,12 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
 ## 四、固定目录
 
 ```text
+.pm/catalog.json
 .pm/features/<功能id>/
   feature.json
   prd.md
   flow.json
   fields.json
-  links.json
   changes.md
   annotations.json
   history/
@@ -176,6 +176,44 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
 
 一个功能一个文件夹，不是一次会话、也不是一个任务。跨会话、跨任务、跨人都认这个
 文件夹。
+
+`catalog.json` 是 PRD 库的目录：分类 → 多份 PRD。**一份 PRD 就是一个功能文件夹**，
+不是一份大 PRD 里的章节。
+
+```text
+分类：工单服务
+  PRD：简易工单（总览）  → .pm/features/F-2026-1205-ticket/
+  PRD：新建工单          → .pm/features/F-2026-1205-ticket-create/
+  PRD：工单状态流转      → .pm/features/F-2026-1205-ticket-status/
+分类：活动运营
+  PRD：活动列表          → .pm/features/F-2026-1205-activity/
+```
+
+`catalog.json` 的最小结构：
+
+```json
+{
+  "categories": [
+    {
+      "id": "ticket",
+      "title": "工单服务",
+      "prds": [
+        {
+          "id": "ticket-create",
+          "title": "新建工单",
+          "feature": "F-2026-1205-ticket-create",
+          "demo": { "route": "/tickets", "state": "new" },
+          "flow": ["c1", "c2", "c3", "c4", "c5"],
+          "anchors": ["btn-new-ticket", "modal-new-ticket"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`demo` 写 Demo 的页面和 `?s=` 状态；`flow` 写这份 PRD 经过的流程节点；`anchors`
+写 `data-pm-id`。`demo` 为 `null` 时，左栏显示空心圆和「未关联原型」。
 
 ## 五、增量修改规则
 
@@ -196,34 +234,10 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
 - 工作台用 iframe 加载 Demo，点元素弹气泡，旁边直接写；
 - 顶栏「编辑」可改文档、写备注；「评审」只读，Demo 可正常点击；
 - 标注按 `data-pm-id` → `id` → DOM 路径定位，不用像素坐标。
-- 左栏是分类，不是 PRD 目录；分类和条目来自 `links.json`。
-- 点左栏条目会同步右侧章节、Demo 的 `?s=` 状态和元素高亮；点 Demo 元素或流程节点会反向选中左栏。
-- 地址栏带 `#<分类id>/<条目id>`，刷新和分享都能回到同一个位置。
-
-`links.json` 的最小结构：
-
-```json
-{
-  "categories": [
-    {
-      "id": "list",
-      "title": "4.1 工单列表",
-      "items": [
-        {
-          "id": "list-overview",
-          "title": "列表与筛选",
-          "prdSection": "4.1",
-          "demo": { "route": "/tickets", "state": "list" },
-          "flow": ["s1"],
-          "anchors": ["ticket-table"]
-        }
-      ]
-    }
-  ]
-}
-```
-
-`demo` 为 `null` 表示这个条目还没关联原型，左栏显示空心圆；`anchors` 写 `data-pm-id`。
+- 左栏是 PRD 库：分类 → 一份份 PRD，不是某份 PRD 的章节。
+- 点一份 PRD，右侧显示整份 `prd.md`，中间切到它的 `demo`，流程/字段/变更也换成它的功能文件夹。
+- 点 Demo 元素或流程节点会反向选中对应 PRD。
+- 地址栏带 `#<分类id>/<PRD id>`，刷新和分享都能回到同一份 PRD。
 
 没有工作台也能用：直接维护 `annotations.json`，或跳过标注。标注不是必填项。
 

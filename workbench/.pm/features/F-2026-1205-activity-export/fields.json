@@ -1,0 +1,20 @@
+[
+  {
+    "name": "导出文件名",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "activity-YYYYMMDD-HHmm.csv",
+    "validation": "带导出时间",
+    "module": "活动导出"
+  },
+  {
+    "name": "导出范围",
+    "type": "string",
+    "required": "是",
+    "enum": "当前筛选结果",
+    "default": "当前筛选结果",
+    "validation": "与列表筛选一致",
+    "module": "活动导出"
+  }
+]

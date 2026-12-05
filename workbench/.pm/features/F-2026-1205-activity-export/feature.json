@@ -1,0 +1,5 @@
+{
+  "id": "F-2026-1205-activity-export",
+  "name": "活动导出",
+  "description": "把当前筛选结果导出为 CSV，文件名带导出时间。"
+}

@@ -70,23 +70,23 @@ export interface LinkDemo {
   state?: string
 }
 
-export interface LinkItem {
+export interface CatalogPrd {
   id: string
   title: string
-  prdSection?: string
+  feature: string
   demo?: LinkDemo | null
   flow?: string[]
   anchors?: string[]
 }
 
-export interface LinkCategory {
+export interface CatalogCategory {
   id: string
   title: string
-  items: LinkItem[]
+  prds: CatalogPrd[]
 }
 
-export interface LinksFile {
-  categories: LinkCategory[]
+export interface CatalogFile {
+  categories: CatalogCategory[]
 }
 
 export function sameAnchor(a: Anchor, b: Anchor): boolean {
@@ -196,33 +196,21 @@ export function chapterBySection(
   )
 }
 
-export function parseLinks(
-  raw: string,
-  chapters: Chapter[]
-): LinkCategory[] {
+export function parseCatalog(raw: string): CatalogCategory[] {
   try {
-    const data = JSON.parse(raw) as LinksFile
-    if (Array.isArray(data.categories) && data.categories.length > 0) {
-      return data.categories
+    const data = JSON.parse(raw) as CatalogFile
+    if (Array.isArray(data.categories)) {
+      return data.categories.filter(
+        (category) =>
+          !!category &&
+          typeof category.id === 'string' &&
+          Array.isArray(category.prds)
+      )
     }
   } catch {
-    /* fall through to the chapter fallback */
+    /* fall through */
   }
-  if (chapters.length === 0) return []
-  return [
-    {
-      id: 'prd',
-      title: 'PRD 章节',
-      items: chapters.map((chapter) => ({
-        id: chapter.id,
-        title: chapter.title,
-        prdSection: chapter.title,
-        demo: null,
-        flow: [],
-        anchors: []
-      }))
-    }
-  ]
+  return []
 }
 
 export function demoTarget(base: string, demo?: LinkDemo | null): string {

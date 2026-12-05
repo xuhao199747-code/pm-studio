@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    { "id": "t1", "name": "打开工单详情", "type": "page" },
+    { "id": "t2", "name": "受理并指派", "type": "action" },
+    { "id": "t3", "name": "状态=处理中", "type": "system" },
+    { "id": "t4", "name": "填写处理说明并解决", "type": "action" },
+    { "id": "t5", "name": "状态=待确认", "type": "system" },
+    { "id": "t6", "name": "确认关闭", "type": "action" },
+    { "id": "t7", "name": "打回", "type": "action" },
+    { "id": "t8", "name": "7 天内重新打开", "type": "action" }
+  ],
+  "edges": [
+    { "from": "t1", "to": "t2" },
+    { "from": "t2", "to": "t3" },
+    { "from": "t3", "to": "t4" },
+    { "from": "t4", "to": "t5" },
+    { "from": "t5", "to": "t6", "label": "确认" },
+    { "from": "t5", "to": "t7", "label": "打回" },
+    { "from": "t7", "to": "t3", "label": "重新处理" },
+    { "from": "t6", "to": "t8", "label": "7 天内" },
+    { "from": "t8", "to": "t3", "label": "恢复处理" }
+  ]
+}

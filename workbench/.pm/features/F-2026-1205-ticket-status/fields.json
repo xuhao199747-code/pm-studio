@@ -1,0 +1,29 @@
+[
+  {
+    "name": "工单状态",
+    "type": "enum",
+    "required": "是",
+    "enum": "待受理 / 处理中 / 待确认 / 已关闭",
+    "default": "待受理",
+    "validation": "只能按状态机流转",
+    "module": "状态流转"
+  },
+  {
+    "name": "处理人",
+    "type": "string",
+    "required": "受理后必填",
+    "enum": "",
+    "default": "未指派",
+    "validation": "受理时写入当前用户",
+    "module": "状态流转"
+  },
+  {
+    "name": "处理说明",
+    "type": "text",
+    "required": "解决时必填",
+    "enum": "",
+    "default": "",
+    "validation": "10–1000 字",
+    "module": "状态流转"
+  }
+]

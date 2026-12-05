@@ -1,0 +1,16 @@
+{
+  "nodes": [
+    { "id": "c1", "name": "点击新建工单", "type": "action" },
+    { "id": "c2", "name": "填写表单", "type": "action" },
+    { "id": "c3", "name": "校验标题与描述", "type": "rule" },
+    { "id": "c4", "name": "生成编号，状态=待受理", "type": "system" },
+    { "id": "c5", "name": "列表显示新工单", "type": "feedback" }
+  ],
+  "edges": [
+    { "from": "c1", "to": "c2" },
+    { "from": "c2", "to": "c3" },
+    { "from": "c3", "to": "c2", "label": "校验失败" },
+    { "from": "c3", "to": "c4", "label": "通过" },
+    { "from": "c4", "to": "c5" }
+  ]
+}
