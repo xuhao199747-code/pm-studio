@@ -1,0 +1,37 @@
+{
+  "nodes": [
+    { "id": "s1", "name": "进入工单列表", "type": "page" },
+    { "id": "s2", "name": "点击新建工单", "type": "action" },
+    { "id": "s3", "name": "填写并提交", "type": "action" },
+    { "id": "s4", "name": "校验必填与重复", "type": "rule" },
+    { "id": "s5", "name": "生成编号，状态=待受理", "type": "system" },
+    { "id": "s6", "name": "列表显示新工单", "type": "feedback" },
+    { "id": "s7", "name": "处理人受理并指派", "type": "action" },
+    { "id": "s8", "name": "状态=处理中", "type": "system" },
+    { "id": "s9", "name": "填写处理说明并解决", "type": "action" },
+    { "id": "s10", "name": "状态=待确认", "type": "system" },
+    { "id": "s11", "name": "提交人确认关闭", "type": "action" },
+    { "id": "s12", "name": "状态=已关闭", "type": "system" },
+    { "id": "s13", "name": "提交人打回", "type": "action" },
+    { "id": "s14", "name": "7 天内重新打开", "type": "action" }
+  ],
+  "edges": [
+    { "from": "s1", "to": "s2", "label": "点击新建" },
+    { "from": "s2", "to": "s3", "label": "填写表单" },
+    { "from": "s3", "to": "s4", "label": "提交" },
+    { "from": "s4", "to": "s3", "label": "校验失败" },
+    { "from": "s4", "to": "s5", "label": "通过" },
+    { "from": "s5", "to": "s6", "label": "创建成功" },
+    { "from": "s6", "to": "s7", "label": "受理" },
+    { "from": "s7", "to": "s6", "label": "已被他人受理" },
+    { "from": "s7", "to": "s8", "label": "受理成功" },
+    { "from": "s8", "to": "s9", "label": "处理" },
+    { "from": "s9", "to": "s10", "label": "解决" },
+    { "from": "s10", "to": "s11", "label": "确认" },
+    { "from": "s10", "to": "s13", "label": "打回" },
+    { "from": "s13", "to": "s8", "label": "重新处理" },
+    { "from": "s11", "to": "s12", "label": "关闭" },
+    { "from": "s12", "to": "s14", "label": "7 天内" },
+    { "from": "s14", "to": "s8", "label": "恢复处理" }
+  ]
+}

@@ -1,0 +1,64 @@
+[
+  {
+    "id": "ann-1796426407992",
+    "anchor": {
+      "kind": "data-pm-id",
+      "value": "btn-new-ticket"
+    },
+    "elementLabel": "btn-new-ticket",
+    "step": "",
+    "trigger": "点击新建工单",
+    "precondition": "已登录且有新建权限",
+    "feedback": "弹出新建工单弹窗",
+    "jump": "不跳转，停留在列表页",
+    "exception": "无权限时提示联系管理员",
+    "updatedAt": "2026-12-04T23:20:07.992Z"
+  },
+  {
+    "id": "ann-1796435633480",
+    "anchor": {
+      "kind": "path",
+      "value": "body > div:nth-of-type(1) > div > main > div:nth-of-type(3) > table > tbody > tr:nth-of-type(1) > td:nth-of-type(1)"
+    },
+    "elementLabel": "td · 2026 春季新品发布会",
+    "step": "",
+    "trigger": "",
+    "precondition": "",
+    "feedback": "",
+    "jump": "",
+    "exception": "",
+    "note": "氰戊敌敌畏",
+    "updatedAt": "2026-12-05T02:38:49.232Z"
+  },
+  {
+    "id": "ann-1796435648810",
+    "anchor": {
+      "kind": "path",
+      "value": "body > div:nth-of-type(1) > div > main > div:nth-of-type(3) > table > tbody > tr:nth-of-type(2) > td:nth-of-type(1)"
+    },
+    "elementLabel": "td · 双十一会员专场",
+    "step": "",
+    "trigger": "鹅鹅鹅",
+    "precondition": "",
+    "feedback": "",
+    "jump": "",
+    "exception": "",
+    "updatedAt": "2026-12-05T01:54:08.810Z"
+  },
+  {
+    "id": "ann-1796438339715",
+    "anchor": {
+      "kind": "path",
+      "value": "body > div:nth-of-type(1) > div > main > div:nth-of-type(3) > table > tbody > tr:nth-of-type(1) > td:nth-of-type(2)"
+    },
+    "elementLabel": "登录页验证码收不到",
+    "step": "",
+    "trigger": "",
+    "precondition": "",
+    "feedback": "",
+    "jump": "",
+    "exception": "",
+    "note": "2都3",
+    "updatedAt": "2026-12-05T02:38:59.715Z"
+  }
+]

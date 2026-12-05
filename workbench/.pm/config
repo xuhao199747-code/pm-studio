@@ -1,0 +1,6 @@
+{
+  "feature": "F-2026-1205-ticket",
+  "port": 5174,
+  "designWidth": 1440,
+  "target": "http://127.0.0.1:5179/tickets"
+}

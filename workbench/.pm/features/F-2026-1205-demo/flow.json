@@ -1,0 +1,18 @@
+{
+  "nodes": [
+    { "id": "s1", "name": "进入活动列表", "type": "page" },
+    { "id": "s2", "name": "勾选活动", "type": "action" },
+    { "id": "s3", "name": "点击导出", "type": "action" },
+    { "id": "s4", "name": "校验权限与数量", "type": "rule" },
+    { "id": "s5", "name": "生成并下载 Excel", "type": "system" },
+    { "id": "s6", "name": "提示导出成功", "type": "feedback" }
+  ],
+  "edges": [
+    { "from": "s1", "to": "s2", "label": "选择数据" },
+    { "from": "s2", "to": "s3", "label": "点击导出" },
+    { "from": "s3", "to": "s4", "label": "提交" },
+    { "from": "s4", "to": "s5", "label": "通过" },
+    { "from": "s4", "to": "s2", "label": "无权限/超上限" },
+    { "from": "s5", "to": "s6", "label": "完成" }
+  ]
+}

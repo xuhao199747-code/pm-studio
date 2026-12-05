@@ -1,0 +1,38 @@
+[
+  {
+    "name": "活动名称",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "最长 60 字",
+    "module": "活动列表"
+  },
+  {
+    "name": "活动编号",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "ACT- 前缀 + 4 位数字",
+    "module": "活动列表"
+  },
+  {
+    "name": "活动状态",
+    "type": "enum",
+    "required": "是",
+    "enum": "进行中 / 待开始 / 已结束",
+    "default": "待开始",
+    "validation": "只能取枚举值",
+    "module": "活动列表"
+  },
+  {
+    "name": "导出上限",
+    "type": "number",
+    "required": "是",
+    "enum": "",
+    "default": "500",
+    "validation": "100–2000 的整数",
+    "module": "活动配置"
+  }
+]

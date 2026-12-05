@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ann-seed-export",
+    "anchor": {
+      "kind": "data-pm-id",
+      "value": "btn-export"
+    },
+    "elementLabel": "btn-export",
+    "step": "s3",
+    "trigger": "点击导出",
+    "precondition": "已勾选至少 1 条活动",
+    "feedback": "按钮 loading，完成后 toast 导出成功",
+    "jump": "停留当前页",
+    "exception": "无权限提示；超过上限提示缩小范围",
+    "updatedAt": "2026-12-05T00:00:00.000Z"
+  },
+  {
+    "id": "ann-1796404125877",
+    "anchor": {
+      "kind": "data-pm-id",
+      "value": "btn-create"
+    },
+    "elementLabel": "btn-create",
+    "step": "",
+    "trigger": "点击新建活动",
+    "precondition": "已登录且有活动创建权限",
+    "feedback": "打开新建活动弹窗",
+    "jump": "停留在活动列表页",
+    "exception": "无权限时提示「暂无权限」",
+    "updatedAt": "2026-12-04T22:41:19.271Z"
+  }
+]

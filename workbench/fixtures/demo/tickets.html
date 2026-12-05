@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>工单中心 · 假 Demo</title>
+    <style>
+      :root {
+        --brand: #2f6bff;
+        --ink: #1d2330;
+        --muted: #6b7280;
+        --line: #e6e8ee;
+        --bg: #f6f7fb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .layout { display: flex; min-height: 100vh; }
+      .sidebar {
+        width: 208px;
+        background: #101828;
+        color: #cbd3e1;
+        padding: 22px 16px;
+        flex: 0 0 208px;
+      }
+      .sidebar h1 { font-size: 15px; color: #fff; margin: 0 0 22px; }
+      .nav-item {
+        display: block;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        margin-bottom: 4px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .nav-item:hover { background: rgba(255, 255, 255, 0.06); }
+      .nav-item.active { background: rgba(47, 107, 255, 0.22); color: #fff; }
+      .content { flex: 1; padding: 26px 32px; min-width: 0; }
+      .page-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .page-head h2 { font-size: 22px; margin: 0; }
+      .page-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+      }
+      .search {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 8px 12px;
+        background: #fbfcfe;
+      }
+      .search input {
+        border: 0;
+        outline: none;
+        background: transparent;
+        flex: 1;
+        font-size: 13px;
+      }
+      select {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 12px;
+        font-size: 13px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .btn {
+        border: 0;
+        border-radius: 9px;
+        padding: 9px 16px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn-primary { background: var(--brand); color: #fff; }
+      .btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+      .btn-sm { padding: 6px 12px; font-size: 12px; }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+      th { background: #fafbfe; color: var(--muted); font-weight: 600; font-size: 12px; }
+      tbody tr { cursor: pointer; }
+      tbody tr:hover { background: #f8faff; }
+      tr:last-child td { border-bottom: 0; }
+      .code { color: var(--muted); font-variant-numeric: tabular-nums; }
+      .tag {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        background: #eef2ff;
+        color: #2f4bd8;
+        white-space: nowrap;
+      }
+      .tag.pending { background: #fff3e0; color: #b25e00; }
+      .tag.processing { background: #e7f0ff; color: #1d4ed8; }
+      .tag.confirming { background: #f3e8ff; color: #7e22ce; }
+      .tag.closed { background: #f1f2f6; color: #6b7280; }
+      .tag.high { background: #fdecec; color: #b91c1c; }
+      .tag.mid { background: #fff7e6; color: #a16207; }
+      .tag.low { background: #eef7ee; color: #15803d; }
+      .empty { padding: 36px; text-align: center; color: var(--muted); font-size: 13px; }
+
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 460px;
+        height: 100vh;
+        background: #fff;
+        border-left: 1px solid var(--line);
+        box-shadow: -18px 0 40px rgba(16, 24, 40, 0.08);
+        transform: translateX(102%);
+        transition: transform 0.22s ease;
+        display: flex;
+        flex-direction: column;
+        z-index: 20;
+      }
+      .drawer.open { transform: translateX(0); }
+      .drawer-head { padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+      .drawer-head .code { font-size: 12px; }
+      .drawer-head h3 { margin: 6px 0 10px; font-size: 18px; line-height: 1.4; }
+      .drawer-body { padding: 18px 22px; overflow: auto; flex: 1; }
+      .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: 12px; }
+      .meta div span { display: block; color: var(--muted); margin-bottom: 3px; }
+      .section-title { font-size: 12px; color: var(--muted); margin: 20px 0 8px; }
+      .desc { font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+      .timeline { list-style: none; padding: 0; margin: 0; }
+      .timeline li {
+        position: relative;
+        padding: 0 0 14px 16px;
+        border-left: 2px solid var(--line);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+      .timeline li::before {
+        content: "";
+        position: absolute;
+        left: -5px;
+        top: 2px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--brand);
+      }
+      .timeline b { display: block; color: var(--ink); font-size: 12px; margin-bottom: 3px; }
+      .drawer-foot { padding: 14px 22px 20px; border-top: 1px solid var(--line); }
+      .drawer-foot textarea {
+        width: 100%;
+        min-height: 64px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 11px;
+        font-size: 13px;
+        font-family: inherit;
+        margin-bottom: 10px;
+      }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+      .mask {
+        position: fixed;
+        inset: 0;
+        background: rgba(16, 24, 40, 0.36);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 30;
+      }
+      .mask.open { display: flex; }
+      .modal {
+        width: 560px;
+        max-width: calc(100vw - 40px);
+        background: #fff;
+        border-radius: 14px;
+        padding: 22px 24px 20px;
+        box-shadow: 0 24px 60px rgba(16, 24, 40, 0.2);
+      }
+      .modal h3 { margin: 0 0 16px; font-size: 18px; }
+      .form-row { margin-bottom: 14px; }
+      .form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .form-row input, .form-row textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 11px;
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+      }
+      .form-row textarea { min-height: 92px; resize: vertical; }
+      .form-row input:focus, .form-row textarea:focus, select:focus { border-color: var(--brand); }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+      .error { color: #b91c1c; font-size: 12px; margin-top: 5px; }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        transform: translateX(-50%) translateY(12px);
+        background: #101828;
+        color: #fff;
+        font-size: 13px;
+        padding: 10px 16px;
+        border-radius: 9px;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.2s ease;
+        z-index: 40;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <h1>活动运营中心</h1>
+        <a class="nav-item" href="/">活动列表</a>
+        <a class="nav-item active" href="/tickets.html">工单中心</a>
+        <div class="nav-item">数据概览</div>
+        <div class="nav-item">活动配置</div>
+      </aside>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2 data-pm-id="ticket-page-title">工单中心</h2>
+            <p>统一受理和跟踪问题，每条工单都有编号和负责人</p>
+          </div>
+          <button class="btn btn-primary" id="btn-new-ticket" data-pm-id="btn-new-ticket">
+            + 新建工单
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search">
+            <span>🔍</span>
+            <input
+              id="ticket-search"
+              data-pm-id="ticket-search"
+              placeholder="搜索工单编号 / 标题"
+            />
+          </div>
+          <select id="filter-status" data-pm-id="filter-status">
+            <option value="">全部状态</option>
+            <option value="待受理">待受理</option>
+            <option value="处理中">处理中</option>
+            <option value="待确认">待确认</option>
+            <option value="已关闭">已关闭</option>
+          </select>
+          <select id="filter-priority" data-pm-id="filter-priority">
+            <option value="">全部优先级</option>
+            <option value="高">高</option>
+            <option value="中">中</option>
+            <option value="低">低</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <table data-pm-id="ticket-table">
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>标题</th>
+                <th>类型</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>处理人</th>
+                <th>更新时间</th>
+              </tr>
+            </thead>
+            <tbody id="ticket-rows">
+              <tr
+                data-pm-id="ticket-row-1"
+                data-code="TK-20261205-0001"
+                data-title="登录页验证码收不到"
+                data-status="处理中"
+                data-priority="高"
+                data-assignee="张伟"
+                data-type="故障"
+                data-desc="用户反馈登录页点击获取验证码后，60 秒内没有收到短信。"
+              >
+                <td class="code">TK-20261205-0001</td>
+                <td>登录页验证码收不到</td>
+                <td>故障</td>
+                <td><span class="tag high">高</span></td>
+                <td><span class="tag processing">处理中</span></td>
+                <td>张伟</td>
+                <td>2026-12-05 10:24</td>
+              </tr>
+              <tr
+                data-pm-id="ticket-row-2"
+                data-code="TK-20261205-0002"
+                data-title="导出超过 500 条报错"
+                data-status="待受理"
+                data-priority="中"
+                data-assignee="未指派"
+                data-type="故障"
+                data-desc="活动列表勾选 600 条导出时，页面提示「系统繁忙」，没有生成文件。"
+              >
+                <td class="code">TK-20261205-0002</td>
+                <td>导出超过 500 条报错</td>
+                <td>故障</td>
+                <td><span class="tag mid">中</span></td>
+                <td><span class="tag pending">待受理</span></td>
+                <td>未指派</td>
+                <td>2026-12-05 09:58</td>
+              </tr>
+              <tr
+                data-pm-id="ticket-row-3"
+                data-code="TK-20261205-0003"
+                data-title="希望列表增加批量关闭"
+                data-status="待确认"
+                data-priority="低"
+                data-assignee="李娜"
+                data-type="需求"
+                data-desc="活动结束后需要逐个点关闭，希望能勾选后批量关闭。"
+              >
+                <td class="code">TK-20261205-0003</td>
+                <td>希望列表增加批量关闭</td>
+                <td>需求</td>
+                <td><span class="tag low">低</span></td>
+                <td><span class="tag confirming">待确认</span></td>
+                <td>李娜</td>
+                <td>2026-12-04 18:12</td>
+              </tr>
+              <tr
+                data-pm-id="ticket-row-4"
+                data-code="TK-20261204-0007"
+                data-title="后台账号权限申请"
+                data-status="已关闭"
+                data-priority="中"
+                data-assignee="王强"
+                data-type="咨询"
+                data-desc="新同事需要开通活动配置的编辑权限。"
+              >
+                <td class="code">TK-20261204-0007</td>
+                <td>后台账号权限申请</td>
+                <td>咨询</td>
+                <td><span class="tag mid">中</span></td>
+                <td><span class="tag closed">已关闭</span></td>
+                <td>王强</td>
+                <td>2026-12-04 15:03</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty" id="ticket-empty" style="display: none">没有匹配的工单</div>
+        </div>
+      </main>
+    </div>
+
+    <aside class="drawer" id="detail-drawer" data-pm-id="ticket-detail">
+      <div class="drawer-head">
+        <div class="code" id="detail-code">TK-20261205-0002</div>
+        <h3 id="detail-title">导出超过 500 条报错</h3>
+        <span class="tag pending" id="detail-status">待受理</span>
+      </div>
+      <div class="drawer-body">
+        <div class="meta" id="detail-meta">
+          <div><span>类型</span><b id="detail-type">故障</b></div>
+          <div><span>优先级</span><b id="detail-priority">中</b></div>
+          <div><span>提交人</span><b>陈晨</b></div>
+          <div><span>处理人</span><b id="detail-assignee">未指派</b></div>
+          <div><span>创建时间</span><b>2026-12-05 09:58</b></div>
+          <div><span>更新时间</span><b id="detail-updated">2026-12-05 09:58</b></div>
+        </div>
+        <div class="section-title">问题描述</div>
+        <div class="desc" id="detail-desc"></div>
+        <div class="section-title">处理记录</div>
+        <ul class="timeline" id="detail-timeline">
+          <li><b>陈晨 提交工单</b>2026-12-05 09:58 · 状态：待受理</li>
+        </ul>
+      </div>
+      <div class="drawer-foot">
+        <textarea
+          id="detail-note"
+          data-pm-id="detail-note"
+          placeholder="处理说明（解决时必填，10–1000 字）"
+        ></textarea>
+        <div class="actions" id="detail-actions"></div>
+      </div>
+    </aside>
+
+    <div class="mask" id="create-mask">
+      <div class="modal" data-pm-id="modal-new-ticket">
+        <h3>新建工单</h3>
+        <div class="form-row">
+          <label>标题</label>
+          <input data-pm-id="field-title" id="new-title" placeholder="一句话说明问题" />
+          <div class="error" id="err-title" style="display: none"></div>
+        </div>
+        <div class="form-row">
+          <label>描述</label>
+          <textarea
+            data-pm-id="field-desc"
+            id="new-desc"
+            placeholder="复现步骤、影响范围、期望结果"
+          ></textarea>
+          <div class="error" id="err-desc" style="display: none"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <label>工单类型</label>
+            <select data-pm-id="field-type" id="new-type" style="width: 100%">
+              <option>咨询</option>
+              <option>故障</option>
+              <option>需求</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>优先级</label>
+            <select data-pm-id="field-priority" id="new-priority" style="width: 100%">
+              <option>中</option>
+              <option>高</option>
+              <option>低</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" data-pm-id="btn-cancel-ticket" id="cancel-create">
+            取消
+          </button>
+          <button class="btn btn-primary" data-pm-id="btn-submit-ticket" id="submit-create">
+            提交
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const rowsBody = $('ticket-rows')
+      const empty = $('ticket-empty')
+      let openRow = null
+      let seq = 4
+
+      function toast(message) {
+        const el = $('toast')
+        el.textContent = message
+        el.classList.add('show')
+        clearTimeout(el._timer)
+        el._timer = setTimeout(() => el.classList.remove('show'), 2200)
+      }
+
+      function statusClass(status) {
+        return {
+          待受理: 'pending',
+          处理中: 'processing',
+          待确认: 'confirming',
+          已关闭: 'closed'
+        }[status] || ''
+      }
+
+      function priorityClass(priority) {
+        return { 高: 'high', 中: 'mid', 低: 'low' }[priority] || ''
+      }
+
+      function applyFilter() {
+        const keyword = $('ticket-search').value.trim().toLowerCase()
+        const status = $('filter-status').value
+        const priority = $('filter-priority').value
+        let visible = 0
+        for (const row of rowsBody.querySelectorAll('tr')) {
+          const hitKeyword =
+            !keyword ||
+            row.dataset.title.toLowerCase().includes(keyword) ||
+            row.dataset.code.toLowerCase().includes(keyword)
+          const hitStatus = !status || row.dataset.status === status
+          const hitPriority = !priority || row.dataset.priority === priority
+          const show = hitKeyword && hitStatus && hitPriority
+          row.style.display = show ? '' : 'none'
+          if (show) visible += 1
+        }
+        empty.style.display = visible ? 'none' : 'block'
+      }
+
+      $('ticket-search').addEventListener('input', applyFilter)
+      $('filter-status').addEventListener('change', applyFilter)
+      $('filter-priority').addEventListener('change', applyFilter)
+
+      function addLog(text) {
+        const item = document.createElement('li')
+        const now = new Date()
+        const time = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+          now.getDate()
+        ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
+          now.getMinutes()
+        ).padStart(2, '0')}`
+        item.innerHTML = `<b>${text}</b>${time}`
+        $('detail-timeline').prepend(item)
+      }
+
+      function renderActions() {
+        const status = openRow.dataset.status
+        const box = $('detail-actions')
+        box.innerHTML = ''
+        const add = (label, id, handler, primary) => {
+          const btn = document.createElement('button')
+          btn.className = 'btn btn-sm ' + (primary ? 'btn-primary' : 'btn-ghost')
+          btn.dataset.pmId = id
+          btn.textContent = label
+          btn.onclick = handler
+          box.appendChild(btn)
+        }
+
+        if (status === '待受理') {
+          add('受理', 'action-accept', accept, true)
+        } else if (status === '处理中') {
+          add('解决', 'action-resolve', resolve, true)
+        } else if (status === '待确认') {
+          add('打回', 'action-reject', reject, false)
+          add('确认关闭', 'action-close', closeTicket, true)
+        } else if (status === '已关闭') {
+          add('重新打开', 'action-reopen', reopen, false)
+        }
+      }
+
+      function setStatus(next) {
+        openRow.dataset.status = next
+        const tag = $('detail-status')
+        tag.textContent = next
+        tag.className = 'tag ' + statusClass(next)
+        openRow.querySelector('td:nth-child(5)').innerHTML =
+          `<span class="tag ${statusClass(next)}">${next}</span>`
+        $('detail-updated').textContent = new Date().toLocaleString('zh-CN', {
+          hour12: false
+        })
+        renderActions()
+      }
+
+      function accept() {
+        openRow.dataset.assignee = '张伟'
+        $('detail-assignee').textContent = '张伟'
+        openRow.querySelector('td:nth-child(6)').textContent = '张伟'
+        setStatus('处理中')
+        addLog('张伟 受理 · 处理中')
+        toast('已受理，工单进入处理中')
+      }
+
+      function resolve() {
+        const note = $('detail-note').value.trim()
+        if (note.length < 10) {
+          toast('处理说明至少 10 个字')
+          return
+        }
+        setStatus('待确认')
+        addLog('张伟 解决 · 待确认')
+        toast('已解决，等待提交人确认')
+      }
+
+      function closeTicket() {
+        setStatus('已关闭')
+        addLog('陈晨 确认关闭 · 已关闭')
+        toast('工单已关闭')
+      }
+
+      function reject() {
+        setStatus('处理中')
+        addLog('陈晨 打回 · 处理中')
+        toast('已打回，工单回到处理中')
+      }
+
+      function reopen() {
+        setStatus('处理中')
+        addLog('陈晨 重新打开 · 处理中')
+        toast('工单已重新打开')
+      }
+
+      function openDetail(row) {
+        openRow = row
+        $('detail-code').textContent = row.dataset.code
+        $('detail-title').textContent = row.dataset.title
+        $('detail-desc').textContent = row.dataset.desc
+        $('detail-type').textContent = row.dataset.type
+        $('detail-priority').textContent = row.dataset.priority
+        $('detail-assignee').textContent = row.dataset.assignee
+        $('detail-note').value = ''
+        $('detail-timeline').innerHTML = ''
+        addLog(`${row.dataset.assignee === '未指派' ? '陈晨' : row.dataset.assignee} 最近一次操作`)
+        const tag = $('detail-status')
+        tag.textContent = row.dataset.status
+        tag.className = 'tag ' + statusClass(row.dataset.status)
+        renderActions()
+        $('detail-drawer').classList.add('open')
+      }
+
+      rowsBody.addEventListener('click', (event) => {
+        const row = event.target.closest('tr')
+        if (row) openDetail(row)
+      })
+
+      $('detail-drawer').addEventListener('click', (event) => {
+        if (event.target.id === 'detail-drawer') $('detail-drawer').classList.remove('open')
+      })
+
+      $('btn-new-ticket').addEventListener('click', () => {
+        $('new-title').value = ''
+        $('new-desc').value = ''
+        $('err-title').style.display = 'none'
+        $('err-desc').style.display = 'none'
+        $('create-mask').classList.add('open')
+        $('new-title').focus()
+      })
+
+      function closeCreate() {
+        $('create-mask').classList.remove('open')
+      }
+
+      $('cancel-create').addEventListener('click', closeCreate)
+      $('create-mask').addEventListener('click', (event) => {
+        if (event.target === $('create-mask')) closeCreate()
+      })
+
+      $('submit-create').addEventListener('click', () => {
+        const title = $('new-title').value.trim()
+        const desc = $('new-desc').value.trim()
+        let ok = true
+
+        if (title.length < 2 || title.length > 60) {
+          $('err-title').textContent = '标题需要 2–60 个字'
+          $('err-title').style.display = 'block'
+          ok = false
+        } else {
+          $('err-title').style.display = 'none'
+        }
+
+        if (desc.length < 10 || desc.length > 2000) {
+          $('err-desc').textContent = '描述需要 10–2000 个字'
+          $('err-desc').style.display = 'block'
+          ok = false
+        } else {
+          $('err-desc').style.display = 'none'
+        }
+
+        if (!ok) return
+
+        seq += 1
+        const code = `TK-20261205-${String(seq).padStart(4, '0')}`
+        const type = $('new-type').value
+        const priority = $('new-priority').value
+        const row = document.createElement('tr')
+        row.dataset.pmId = `ticket-row-${seq}`
+        row.dataset.code = code
+        row.dataset.title = title
+        row.dataset.status = '待受理'
+        row.dataset.priority = priority
+        row.dataset.assignee = '未指派'
+        row.dataset.type = type
+        row.dataset.desc = desc
+        row.innerHTML = `
+          <td class="code">${code}</td>
+          <td>${title}</td>
+          <td>${type}</td>
+          <td><span class="tag ${priorityClass(priority)}">${priority}</span></td>
+          <td><span class="tag pending">待受理</span></td>
+          <td>未指派</td>
+          <td>${new Date().toLocaleString('zh-CN', { hour12: false })}</td>
+        `
+        rowsBody.prepend(row)
+        row.style.background = '#eef4ff'
+        setTimeout(() => (row.style.background = ''), 2000)
+        closeCreate()
+        applyFilter()
+        toast(`工单已提交：${code}`)
+      })
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return
+        closeCreate()
+        $('detail-drawer').classList.remove('open')
+      })
+    </script>
+  </body>
+</html>

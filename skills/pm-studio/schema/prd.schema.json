@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PRD 七章骨架",
+  "type": "object",
+  "required": [
+    "meta",
+    "revision",
+    "overview",
+    "summary",
+    "usersAndScenarios",
+    "details",
+    "nonFunctional",
+    "data",
+    "releaseAndRisks"
+  ],
+  "properties": {
+    "meta": { "type": "object", "required": ["featureId", "title", "status"] },
+    "revision": { "type": "array" },
+    "overview": { "type": "string" },
+    "summary": { "type": "string" },
+    "usersAndScenarios": { "type": "string" },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "overview",
+          "summary",
+          "path",
+          "roles",
+          "stories",
+          "flow",
+          "pageInteraction",
+          "rules",
+          "inputOutput"
+        ]
+      }
+    },
+    "nonFunctional": { "type": "string" },
+    "data": { "type": "string" },
+    "releaseAndRisks": { "type": "string" }
+  },
+  "additionalProperties": true
+}

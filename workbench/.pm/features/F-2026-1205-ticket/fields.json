@@ -1,0 +1,128 @@
+[
+  {
+    "name": "工单编号",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "系统生成",
+    "validation": "TK-YYYYMMDD-四位序号，按天自增",
+    "module": "工单"
+  },
+  {
+    "name": "标题",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "2–60 字，去首尾空格",
+    "module": "工单"
+  },
+  {
+    "name": "描述",
+    "type": "text",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "10–2000 字",
+    "module": "工单"
+  },
+  {
+    "name": "工单类型",
+    "type": "enum",
+    "required": "是",
+    "enum": "故障 / 咨询 / 需求 / 其他",
+    "default": "咨询",
+    "validation": "只能取枚举值",
+    "module": "工单"
+  },
+  {
+    "name": "优先级",
+    "type": "enum",
+    "required": "是",
+    "enum": "高 / 中 / 低",
+    "default": "中",
+    "validation": "只能取枚举值",
+    "module": "工单"
+  },
+  {
+    "name": "状态",
+    "type": "enum",
+    "required": "是",
+    "enum": "待受理 / 处理中 / 待确认 / 已关闭",
+    "default": "待受理",
+    "validation": "只能按状态机流转",
+    "module": "工单"
+  },
+  {
+    "name": "提交人",
+    "type": "user",
+    "required": "是",
+    "enum": "",
+    "default": "当前登录人",
+    "validation": "只读，不可修改",
+    "module": "工单"
+  },
+  {
+    "name": "处理人",
+    "type": "user",
+    "required": "否",
+    "enum": "",
+    "default": "",
+    "validation": "受理时必填，必须是有效处理人",
+    "module": "工单"
+  },
+  {
+    "name": "创建时间",
+    "type": "datetime",
+    "required": "是",
+    "enum": "",
+    "default": "系统生成",
+    "validation": "YYYY-MM-DD HH:mm",
+    "module": "工单"
+  },
+  {
+    "name": "更新时间",
+    "type": "datetime",
+    "required": "是",
+    "enum": "",
+    "default": "系统生成",
+    "validation": "每次状态变化时更新",
+    "module": "工单"
+  },
+  {
+    "name": "关闭时间",
+    "type": "datetime",
+    "required": "否",
+    "enum": "",
+    "default": "",
+    "validation": "状态变为已关闭时写入",
+    "module": "工单"
+  },
+  {
+    "name": "处理说明",
+    "type": "text",
+    "required": "否",
+    "enum": "",
+    "default": "",
+    "validation": "解决时必填，10–1000 字",
+    "module": "工单详情"
+  },
+  {
+    "name": "操作类型",
+    "type": "enum",
+    "required": "是",
+    "enum": "受理 / 解决 / 关闭 / 打回 / 重新打开",
+    "default": "",
+    "validation": "必须符合状态机",
+    "module": "工单详情"
+  },
+  {
+    "name": "处理记录",
+    "type": "list",
+    "required": "是",
+    "enum": "",
+    "default": "创建时写入一条",
+    "validation": "只增不改，不可删除",
+    "module": "工单详情"
+  }
+]
