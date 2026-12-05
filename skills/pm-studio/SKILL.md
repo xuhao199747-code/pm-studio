@@ -227,8 +227,9 @@ Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Age
 ```
 
 `demo` 写 Demo 的页面和 `?s=` 状态；`flow` 写这份 PRD 经过的流程节点；`anchors`
-写 `data-pm-id`。`functions` 是这份 PRD 下的功能点：`section` 写 PRD 里的章节标题
-（能唯一匹配到标题即可），`flow` 和 `anchors` 写这个功能点用到的步骤和元素。
+写 `data-pm-id`。`functions` 是这份 PRD 下的功能点：`section` 写这个功能点对应的
+4.x 需求单元标题（能唯一匹配到标题即可），`flow` 和 `anchors` 写这个功能点用到的
+步骤和元素。
 `functions[].flow` 必须是主流程上连续的一段，不能跳节点，也不能为空；允许与相邻
 功能段共享首尾节点。
 点功能点后，右栏只显示该章节、流程高亮该功能的步骤、Demo 高亮对应元素。
