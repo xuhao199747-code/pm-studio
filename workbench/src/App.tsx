@@ -13,8 +13,10 @@ import {
   type Flow,
   type SelectedElement,
   demoTarget,
+  findSection,
   parseCatalog,
   readText,
+  replaceSection,
   sameAnchor,
   saveText
 } from './pm'
@@ -52,6 +54,7 @@ interface Pin {
 interface Selection {
   categoryId: string
   prdId: string
+  functionId?: string
 }
 
 function featurePath(feature: string, file: string) {
@@ -83,9 +86,9 @@ function parseJson<T>(raw: string, fallback: T): T {
 
 function readHashSelection(): Selection | null {
   const raw = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-  const [categoryId, prdId] = raw.split('/')
+  const [categoryId, prdId, functionId] = raw.split('/')
   if (!categoryId || !prdId) return null
-  return { categoryId, prdId }
+  return { categoryId, prdId, functionId: functionId || undefined }
 }
 
 function writeHashSelection(selection: Selection | null) {
@@ -93,7 +96,7 @@ function writeHashSelection(selection: Selection | null) {
   url.hash = selection
     ? `${encodeURIComponent(selection.categoryId)}/${encodeURIComponent(
         selection.prdId
-      )}`
+      )}${selection.functionId ? `/${encodeURIComponent(selection.functionId)}` : ''}`
     : ''
   window.history.replaceState(null, '', url.toString())
 }
@@ -150,6 +153,22 @@ export default function App() {
     [selectedCategory, selection]
   )
   const feature = selectedPrd?.feature || initialFeature
+  const activeFunction =
+    selectedPrd?.functions?.find(
+      (item) => item.id === selection?.functionId
+    ) || null
+  const activeSection = useMemo(
+    () => (activeFunction ? findSection(fullPrd, activeFunction.section) : null),
+    [activeFunction, fullPrd]
+  )
+  const linkedAnchors =
+    activeFunction?.anchors?.length
+      ? activeFunction.anchors
+      : selectedPrd?.anchors || []
+  const linkedFlowIds =
+    activeFunction?.flow?.length
+      ? activeFunction.flow
+      : selectedPrd?.flow || []
   const demoSource = useMemo(
     () =>
       selectedPrd?.demo
@@ -161,12 +180,21 @@ export default function App() {
   const nodeLinks = useMemo(() => {
     const map = new Map<
       string,
-      { categoryId: string; prd: CatalogPrd }
+      { categoryId: string; prd: CatalogPrd; functionId?: string }
     >()
     for (const category of catalog) {
       for (const prd of category.prds) {
         for (const nodeId of prd.flow || []) {
           if (!map.has(nodeId)) map.set(nodeId, { categoryId: category.id, prd })
+        }
+        for (const fn of prd.functions || []) {
+          for (const nodeId of fn.flow || []) {
+            map.set(nodeId, {
+              categoryId: category.id,
+              prd,
+              functionId: fn.id
+            })
+          }
         }
       }
     }
@@ -176,12 +204,25 @@ export default function App() {
   const anchorLinks = useMemo(() => {
     const map = new Map<
       string,
-      { categoryId: string; prd: CatalogPrd }
+      { categoryId: string; prd: CatalogPrd; functionId?: string }
     >()
     for (const category of catalog) {
       for (const prd of category.prds) {
+        for (const fn of prd.functions || []) {
+          for (const anchor of fn.anchors || []) {
+            if (!map.has(anchor)) {
+              map.set(anchor, {
+                categoryId: category.id,
+                prd,
+                functionId: fn.id
+              })
+            }
+          }
+        }
         for (const anchor of prd.anchors || []) {
-          if (!map.has(anchor)) map.set(anchor, { categoryId: category.id, prd })
+          if (!map.has(anchor)) {
+            map.set(anchor, { categoryId: category.id, prd })
+          }
         }
       }
     }
@@ -234,6 +275,10 @@ export default function App() {
               .find((category) => category.id === fromHash.categoryId)
               ?.prds.find((prd) => prd.id === fromHash.prdId)
           : undefined
+        const hashFunctionId =
+          hashHit && fromHash?.functionId
+            ? hashHit.functions?.find((fn) => fn.id === fromHash.functionId)?.id
+            : undefined
         const preferredFeature =
           PARAMS.get('feature') || localStorage.getItem('pm.feature')
         const entries = categories.flatMap((category) =>
@@ -245,7 +290,11 @@ export default function App() {
         const first = entries.find((entry) => !!entry.prd.demo) || entries[0]
         const initial =
           hashHit && fromHash
-            ? fromHash
+            ? {
+                categoryId: fromHash.categoryId,
+                prdId: fromHash.prdId,
+                ...(hashFunctionId ? { functionId: hashFunctionId } : {})
+              }
             : preferred
               ? {
                   categoryId: preferred.category.id,
@@ -448,9 +497,9 @@ export default function App() {
 
   const sendLink = useCallback(
     (focus = false) => {
-      postLink(selectedPrd?.anchors || [], focus)
+      postLink(linkedAnchors, focus)
     },
-    [postLink, selectedPrd]
+    [postLink, linkedAnchors]
   )
 
   const selectPrd = useCallback(
@@ -459,10 +508,34 @@ export default function App() {
       setPicking(false)
       setSelection(next)
       writeHashSelection(next)
-      if (!keepTab) setRightTab('prd')
+      if (!keepTab && rightTab !== 'flow') setRightTab('prd')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
       postLink(prd.anchors || [], true)
+      window.setTimeout(() => {
+        focusNext.current = false
+      }, 900)
+    },
+    [flash, postLink, rightTab]
+  )
+
+  const selectFunction = useCallback(
+    (
+      categoryId: string,
+      prd: CatalogPrd,
+      functionId: string,
+      keepTab = true
+    ) => {
+      const fn = prd.functions?.find((item) => item.id === functionId)
+      if (!fn) return
+      const next = { categoryId, prdId: prd.id, functionId }
+      setPicking(false)
+      setSelection(next)
+      writeHashSelection(next)
+      if (!keepTab) setRightTab('prd')
+      if (!prd.demo) flash('这份 PRD 还没有关联原型')
+      focusNext.current = true
+      postLink(fn.anchors?.length ? fn.anchors : prd.anchors || [], true)
       window.setTimeout(() => {
         focusNext.current = false
       }, 900)
@@ -547,8 +620,8 @@ export default function App() {
 
   useEffect(() => {
     if (!selection || !selectedPrd) return
-    postLink(selectedPrd.anchors || [], focusNext.current)
-  }, [selection, selectedPrd, postLink])
+    postLink(linkedAnchors, focusNext.current)
+  }, [selection, selectedPrd, postLink, linkedAnchors])
 
   useEffect(() => {
     if (selection) writeHashSelection(selection)
@@ -591,8 +664,21 @@ export default function App() {
           }
           return
         }
-        const hit = pmId ? anchorLinks.get(pmId) : undefined
-        if (hit) selectPrd(hit.categoryId, hit.prd, true)
+        const local = pmId
+          ? selectedPrd?.functions?.find((fn) =>
+              fn.anchors?.includes(pmId)
+            )
+          : undefined
+        if (local && selectedPrd && selection) {
+          selectFunction(selection.categoryId, selectedPrd, local.id)
+        } else {
+          const hit = pmId ? anchorLinks.get(pmId) : undefined
+          if (hit?.functionId) {
+            selectFunction(hit.categoryId, hit.prd, hit.functionId)
+          } else if (hit) {
+            selectPrd(hit.categoryId, hit.prd, true)
+          }
+        }
         openBubble(payload)
       }
       if (data.type === 'pm:ready') {
@@ -613,7 +699,10 @@ export default function App() {
     openBubble,
     recomputePins,
     refreshBubble,
+    selectedPrd,
     selectPrd,
+    selectFunction,
+    selection,
     sendLink,
     sendMode
   ])
@@ -687,18 +776,22 @@ export default function App() {
   const onPrdChange = useCallback(
     (value: string) => {
       if (mode !== 'edit') return
-      setFullPrd(value)
+      const current = activeFunction
+        ? findSection(fullPrd, activeFunction.section)
+        : null
+      const nextFull = current ? replaceSection(fullPrd, current, value) : value
+      setFullPrd(nextFull)
       window.clearTimeout(prdTimer.current)
       prdTimer.current = window.setTimeout(async () => {
         try {
-          await saveText(featurePath(feature, 'prd.md'), value)
+          await saveText(featurePath(feature, 'prd.md'), nextFull)
           flash('PRD 已保存')
         } catch (err) {
           flash('PRD 保存失败：' + (err as Error).message)
         }
       }, 500)
     },
-    [mode, feature, flash]
+    [mode, activeFunction, fullPrd, feature, flash]
   )
 
   const handleIframeLoad = () => {
@@ -819,24 +912,61 @@ export default function App() {
               {category.prds.map((prd) => {
                 const active = selection?.prdId === prd.id
                 return (
-                  <button
-                    key={prd.id}
-                    className={active ? 'chapter active' : 'chapter'}
-                    onClick={() => selectPrd(category.id, prd)}
-                    title={
-                      prd.demo
-                        ? `原型：${prd.demo.route || '/'}${
-                            prd.demo.state ? `?s=${prd.demo.state}` : ''
-                          }`
-                        : '未关联原型'
-                    }
-                  >
-                    <span
-                      className={prd.demo ? 'dot on' : 'dot'}
-                      aria-hidden="true"
-                    />
-                    <span className="chapter-text">{prd.title}</span>
-                  </button>
+                  <div key={prd.id} className="prd-block">
+                    <button
+                      className={active ? 'chapter active' : 'chapter'}
+                      onClick={() => selectPrd(category.id, prd)}
+                      title={
+                        prd.demo
+                          ? `原型：${prd.demo.route || '/'}${
+                              prd.demo.state ? `?s=${prd.demo.state}` : ''
+                            }`
+                          : '未关联原型'
+                      }
+                    >
+                      <span
+                        className={prd.demo ? 'dot on' : 'dot'}
+                        aria-hidden="true"
+                      />
+                      <span className="chapter-text">{prd.title}</span>
+                    </button>
+                    {active && !!prd.functions?.length && (
+                      <div className="fn-list">
+                        {prd.functions.map((fn) => {
+                          const fnActive = selection?.functionId === fn.id
+                          return (
+                            <button
+                              key={fn.id}
+                              className={
+                                fnActive ? 'fn-item active' : 'fn-item'
+                              }
+                              onClick={() =>
+                                selectFunction(
+                                  category.id,
+                                  prd,
+                                  fn.id,
+                                  false
+                                )
+                              }
+                              title={
+                                fn.section
+                                  ? `对应章节：${fn.section}`
+                                  : fn.title
+                              }
+                            >
+                              <span className="fn-bar" aria-hidden="true" />
+                              <span className="fn-text">{fn.title}</span>
+                              {!!fn.flow?.length && (
+                                <span className="fn-count">
+                                  {fn.flow.length} 步
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -1010,31 +1140,70 @@ export default function App() {
                   <span className="crumb-strong">
                     {selectedPrd?.title || featureName || '未选择'}
                   </span>
-                  {selectedPrd &&
-                    (selectedPrd.demo ? (
-                      <button className="link-chip on" onClick={focusDemo}>
-                        已关联原型
-                      </button>
-                    ) : (
+                  {activeFunction && (
+                    <>
+                      <span className="crumb-sep">/</span>
+                      <span className="crumb-strong">
+                        {activeFunction.title}
+                      </span>
+                    </>
+                  )}
+                  <div className="crumb-actions">
+                    {activeFunction && selectedPrd && (
                       <button
-                        className={
-                          picking ? 'link-chip picking' : 'link-chip'
+                        className="link-chip"
+                        onClick={() =>
+                          selectPrd(
+                            selection?.categoryId || '',
+                            selectedPrd,
+                            true
+                          )
                         }
-                        onClick={startLinkPick}
                       >
-                        {picking ? '点 Demo 元素…（取消）' : '关联当前页面'}
+                        整份 PRD
                       </button>
-                    ))}
+                    )}
+                    {selectedPrd &&
+                      (selectedPrd.demo ? (
+                        <button className="link-chip on" onClick={focusDemo}>
+                          已关联原型
+                        </button>
+                      ) : (
+                        <button
+                          className={
+                            picking ? 'link-chip picking' : 'link-chip'
+                          }
+                          onClick={startLinkPick}
+                        >
+                          {picking ? '点 Demo 元素…（取消）' : '关联当前页面'}
+                        </button>
+                      ))}
+                  </div>
                 </div>
                 <div className="pane-head">
-                  PRD 正文
+                  <span>
+                    {activeFunction ? '功能说明' : 'PRD 正文'}
+                    {activeFunction &&
+                      (activeSection ? (
+                        <span className="sec-name">
+                          {' '}
+                          · {activeSection.title}
+                        </span>
+                      ) : (
+                        <span className="sec-name"> · 未找到章节，显示整份</span>
+                      ))}
+                  </span>
                   <span className="muted mini">
                     {mode === 'edit' ? '编辑中 · 停手 500ms 自动保存' : '评审中 · 只读'}
                   </span>
                 </div>
                 <textarea
                   className="prd-editor"
-                  value={fullPrd}
+                  value={
+                    activeFunction && activeSection
+                      ? activeSection.content
+                      : fullPrd
+                  }
                   onChange={(e) => onPrdChange(e.target.value)}
                   readOnly={mode !== 'edit'}
                   placeholder="这份 PRD 还没有内容"
@@ -1044,7 +1213,14 @@ export default function App() {
 
             {rightTab === 'flow' && (
               <div className="pane">
-                <div className="pane-head">流程步骤</div>
+                <div className="pane-head">
+                  <span>流程步骤</span>
+                  {activeFunction && (
+                    <span className="muted mini">
+                      {activeFunction.title} · {linkedFlowIds.length} 步
+                    </span>
+                  )}
+                </div>
                 <table className="table">
                   <thead>
                     <tr>
@@ -1055,8 +1231,7 @@ export default function App() {
                   </thead>
                   <tbody>
                     {flow.nodes.map((node, index) => {
-                      const active =
-                        !!selectedPrd?.flow?.includes(node.id)
+                      const active = linkedFlowIds.includes(node.id)
                       const linked = nodeLinks.get(node.id)
                       return (
                         <tr
@@ -1068,13 +1243,23 @@ export default function App() {
                             .filter(Boolean)
                             .join(' ')}
                           onClick={() => {
-                            if (linked) {
+                            if (linked?.functionId) {
+                              selectFunction(
+                                linked.categoryId,
+                                linked.prd,
+                                linked.functionId
+                              )
+                            } else if (linked) {
                               selectPrd(linked.categoryId, linked.prd, true)
                             }
                           }}
                           title={
                             linked
-                              ? `跳到「${linked.prd.title}」`
+                              ? `跳到「${linked.prd.title}」${
+                                  linked.functionId
+                                    ? '的功能点'
+                                    : ''
+                                }`
                               : '这个步骤还没有关联 PRD'
                           }
                         >
@@ -1087,9 +1272,11 @@ export default function App() {
                   </tbody>
                 </table>
                 <div className="flow-tip">
-                  {selectedPrd
-                    ? `当前 PRD：${selectedPrd.title}，上面高亮的是它经过的步骤`
-                    : '点左侧 PRD 后，这里会高亮对应步骤'}
+                  {activeFunction
+                    ? `当前功能：${activeFunction.title}，高亮的是它经过的步骤`
+                    : selectedPrd
+                      ? `当前 PRD：${selectedPrd.title}，上面高亮的是它经过的步骤`
+                      : '点左侧 PRD 后，这里会高亮对应步骤'}
                 </div>
                 <div className="flow-edges">
                   {flow.edges.map((edge, index) => (

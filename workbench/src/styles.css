@@ -214,6 +214,74 @@ textarea {
   background: var(--accent-2);
 }
 
+.prd-block {
+  margin-bottom: 2px;
+}
+
+.fn-list {
+  margin: 0 0 6px 16px;
+  padding-left: 8px;
+  border-left: 1px solid #2a303c;
+}
+
+.fn-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  margin: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #a9b1bf;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.fn-item:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.fn-item.active {
+  background: rgba(79, 140, 255, 0.22);
+  border-color: rgba(79, 140, 255, 0.55);
+  color: #dbe8ff;
+}
+
+.fn-bar {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 1px;
+  background: #3d4553;
+}
+
+.fn-item.active .fn-bar {
+  background: var(--accent);
+}
+
+.fn-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fn-count {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.fn-item.active .fn-count {
+  color: #93b4ff;
+}
+
 .left-foot {
   margin-top: auto;
   padding: 12px 16px;
@@ -495,6 +563,23 @@ textarea {
   font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.crumb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.crumb-actions .link-chip {
+  margin-left: 0;
+}
+
+.sec-name {
+  color: #8b93a3;
+  font-weight: 400;
 }
 
 .link-chip:hover {

@@ -77,6 +77,15 @@ export interface CatalogPrd {
   demo?: LinkDemo | null
   flow?: string[]
   anchors?: string[]
+  functions?: CatalogFunction[]
+}
+
+export interface CatalogFunction {
+  id: string
+  title: string
+  section?: string
+  flow?: string[]
+  anchors?: string[]
 }
 
 export interface CatalogCategory {
@@ -87,6 +96,13 @@ export interface CatalogCategory {
 
 export interface CatalogFile {
   categories: CatalogCategory[]
+}
+
+export interface SectionSlice {
+  title: string
+  content: string
+  line: number
+  end: number
 }
 
 export function sameAnchor(a: Anchor, b: Anchor): boolean {
@@ -211,6 +227,48 @@ export function parseCatalog(raw: string): CatalogCategory[] {
     /* fall through */
   }
   return []
+}
+
+export function findSection(
+  full: string,
+  query?: string
+): SectionSlice | null {
+  const value = (query || '').trim()
+  if (!value) return null
+  const lines = full.split('\n')
+  const index = lines.findIndex(
+    (line) => /^#{1,6}\s+/.test(line) && line.includes(value)
+  )
+  if (index < 0) return null
+  const level = (lines[index].match(/^#+/) || [''])[0].length
+  let end = lines.length
+  for (let i = index + 1; i < lines.length; i++) {
+    const heading = lines[i].match(/^(#{1,6})\s+/)
+    if (heading && heading[1].length <= level) {
+      end = i
+      break
+    }
+  }
+  return {
+    title: lines[index].replace(/^#+\s*/, '').trim(),
+    content: lines.slice(index, end).join('\n').replace(/\s+$/, ''),
+    line: index,
+    end
+  }
+}
+
+export function replaceSection(
+  full: string,
+  section: SectionSlice,
+  newContent: string
+): string {
+  const lines = full.split('\n')
+  return [
+    ...lines.slice(0, section.line),
+    ...newContent.replace(/\s+$/, '').split('\n'),
+    '',
+    ...lines.slice(section.end)
+  ].join('\n')
 }
 
 export function demoTarget(base: string, demo?: LinkDemo | null): string {
