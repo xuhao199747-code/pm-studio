@@ -168,13 +168,6 @@
               "section": "6. 页面与交互",
               "flow": ["a3"],
               "anchors": ["activity-table"]
-            },
-            {
-              "id": "create",
-              "title": "新建入口",
-              "section": "4. 功能清单",
-              "flow": [],
-              "anchors": ["btn-create"]
             }
           ]
         },
