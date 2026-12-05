@@ -9,18 +9,49 @@
           "title": "简易工单（总览）",
           "feature": "F-2026-1205-ticket",
           "demo": { "route": "/tickets", "state": "list" },
-          "flow": ["s1"],
+          "flow": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s9",
+            "s10",
+            "s11",
+            "s12",
+            "s13",
+            "s14"
+          ],
           "anchors": [
             "ticket-page-title",
             "ticket-search",
             "filter-status",
             "filter-priority",
-            "ticket-table"
+            "ticket-table",
+            "btn-new-ticket",
+            "modal-new-ticket",
+            "field-title",
+            "field-desc",
+            "field-type",
+            "field-priority",
+            "btn-submit-ticket",
+            "ticket-detail",
+            "detail-status",
+            "detail-actions",
+            "action-accept",
+            "detail-note",
+            "action-resolve",
+            "action-reject",
+            "action-close",
+            "action-reopen"
           ],
           "functions": [
             {
               "id": "list",
-              "title": "列表与筛选",
+              "title": "工单列表",
               "section": "4.1 工单列表",
               "flow": ["s1"],
               "anchors": [
@@ -32,15 +63,44 @@
               ]
             },
             {
+              "id": "create",
+              "title": "新建工单",
+              "section": "4.2 新建工单",
+              "flow": ["s2", "s3", "s4", "s5", "s6"],
+              "anchors": [
+                "btn-new-ticket",
+                "modal-new-ticket",
+                "field-title",
+                "field-desc",
+                "field-type",
+                "field-priority",
+                "btn-submit-ticket"
+              ]
+            },
+            {
               "id": "detail",
               "title": "详情与状态",
               "section": "4.3 工单详情与状态流转",
-              "flow": ["s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14"],
+              "flow": [
+                "s7",
+                "s8",
+                "s9",
+                "s10",
+                "s11",
+                "s12",
+                "s13",
+                "s14"
+              ],
               "anchors": [
                 "ticket-detail",
                 "detail-status",
                 "detail-actions",
-                "action-resolve"
+                "action-accept",
+                "detail-note",
+                "action-resolve",
+                "action-reject",
+                "action-close",
+                "action-reopen"
               ]
             }
           ]
@@ -64,14 +124,14 @@
             {
               "id": "open",
               "title": "打开弹窗",
-              "section": "6. 页面与交互",
+              "section": "4.1 打开弹窗",
               "flow": ["c1"],
               "anchors": ["btn-new-ticket", "modal-new-ticket"]
             },
             {
               "id": "validate",
               "title": "填写与校验",
-              "section": "5.2 核心规则",
+              "section": "4.2 填写与校验",
               "flow": ["c2", "c3"],
               "anchors": [
                 "field-title",
@@ -83,7 +143,7 @@
             {
               "id": "submit",
               "title": "提交成功",
-              "section": "5.3 状态与结果",
+              "section": "4.3 提交成功",
               "flow": ["c4", "c5"],
               "anchors": ["btn-submit-ticket"]
             }
@@ -99,6 +159,7 @@
             "detail-status",
             "detail-actions",
             "action-accept",
+            "detail-note",
             "action-resolve",
             "action-reject",
             "action-close",
@@ -108,28 +169,28 @@
             {
               "id": "accept",
               "title": "受理",
-              "section": "流程一：受理",
+              "section": "4.1 受理",
               "flow": ["t1", "t2", "t3"],
               "anchors": ["detail-status", "action-accept"]
             },
             {
               "id": "resolve",
               "title": "解决",
-              "section": "流程二：解决",
+              "section": "4.2 解决",
               "flow": ["t4", "t5"],
               "anchors": ["detail-note", "action-resolve"]
             },
             {
               "id": "confirm",
               "title": "确认 / 打回",
-              "section": "流程三：确认关闭 / 打回",
+              "section": "4.3 确认 / 打回",
               "flow": ["t5", "t6", "t7"],
               "anchors": ["action-close", "action-reject"]
             },
             {
               "id": "reopen",
               "title": "重新打开",
-              "section": "流程四：7 天内重新打开",
+              "section": "4.4 重新打开",
               "flow": ["t8"],
               "anchors": ["action-reopen"]
             }
@@ -156,16 +217,23 @@
           ],
           "functions": [
             {
+              "id": "list",
+              "title": "进入列表",
+              "section": "4.1 进入列表",
+              "flow": ["a1"],
+              "anchors": ["page-title", "status-tag", "activity-table"]
+            },
+            {
               "id": "search",
               "title": "搜索",
-              "section": "5.2 核心规则",
+              "section": "4.2 搜索",
               "flow": ["a2"],
               "anchors": ["search-input"]
             },
             {
               "id": "row",
               "title": "查看活动",
-              "section": "6. 页面与交互",
+              "section": "4.3 查看活动",
               "flow": ["a3"],
               "anchors": ["activity-table"]
             }
@@ -182,15 +250,8 @@
             {
               "id": "export",
               "title": "导出当前结果",
-              "section": "流程一：导出当前筛选结果",
+              "section": "4.1 导出当前结果",
               "flow": ["e1", "e2", "e3"],
-              "anchors": ["btn-export"]
-            },
-            {
-              "id": "empty",
-              "title": "空结果",
-              "section": "5.3 状态与结果",
-              "flow": ["e2"],
               "anchors": ["btn-export"]
             }
           ]

@@ -24,6 +24,8 @@
   var selectBox = makeBox(SELECT_ID, '#22c55e', 'rgba(34,197,94,0.10)')
   var annotate = true
   var linkTargets = []
+  var hoverEl = null
+  var refreshFrame = 0
 
   var linkLayer = document.createElement('div')
   linkLayer.id = '__pm_link_layer'
@@ -34,10 +36,35 @@
   linkLayer.style.display = 'none'
   document.body.appendChild(linkLayer)
 
+  function isCovered(el) {
+    if (!el || !el.isConnected) return true
+    var r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) return true
+    if (
+      r.bottom <= 0 ||
+      r.top >= window.innerHeight ||
+      r.right <= 0 ||
+      r.left >= window.innerWidth
+    ) {
+      return false
+    }
+    var x = Math.min(
+      Math.max(r.left + r.width / 2, 0),
+      window.innerWidth - 1
+    )
+    var y = Math.min(
+      Math.max(r.top + r.height / 2, 0),
+      window.innerHeight - 1
+    )
+    var top = document.elementFromPoint(x, y)
+    if (!top) return false
+    return !(top === el || el.contains(top) || top.contains(el))
+  }
+
   function positionLinks() {
     for (var i = 0; i < linkTargets.length; i++) {
       var entry = linkTargets[i]
-      if (!entry.el || !entry.el.isConnected) {
+      if (!entry.el || !entry.el.isConnected || isCovered(entry.el)) {
         entry.box.style.display = 'none'
         continue
       }
@@ -89,7 +116,7 @@
   }
 
   function place(box, el) {
-    if (!el) {
+    if (!el || isCovered(el)) {
       box.style.display = 'none'
       return
     }
@@ -187,6 +214,17 @@
     place(selectBox, selectedEl)
   }
 
+  function scheduleRefresh() {
+    if (refreshFrame) return
+    refreshFrame = requestAnimationFrame(function () {
+      refreshFrame = 0
+      positionLinks()
+      if (!annotate) return
+      place(hoverBox, hoverEl)
+      place(selectBox, selectedEl)
+    })
+  }
+
   document.addEventListener(
     'mouseover',
     function (event) {
@@ -194,6 +232,7 @@
       var target = event.target
       if (!target || target.nodeType !== 1) return
       if (target.id === HOVER_ID || target.id === SELECT_ID) return
+      hoverEl = target
       place(hoverBox, target)
     },
     true
@@ -202,8 +241,15 @@
   document.addEventListener(
     'mouseout',
     function (event) {
+      var target = event.target
       var related = event.relatedTarget
-      if (!related || related.nodeType !== 1) {
+      if (
+        !related ||
+        related.nodeType !== 1 ||
+        !target ||
+        !target.contains(related)
+      ) {
+        hoverEl = null
         hoverBox.style.display = 'none'
       }
     },
@@ -243,18 +289,43 @@
   window.addEventListener(
     'scroll',
     function () {
-      refreshSelected()
-      positionLinks()
+      scheduleRefresh()
       post({ source: 'pm-demo', type: 'pm:viewport' })
     },
     true
   )
 
   window.addEventListener('resize', function () {
-    refreshSelected()
-    positionLinks()
+    scheduleRefresh()
     post({ source: 'pm-demo', type: 'pm:viewport' })
   })
+
+  if (window.MutationObserver) {
+    var observer = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var target = mutations[i].target
+        if (
+          target === hoverBox ||
+          target === selectBox ||
+          target === linkLayer ||
+          (linkLayer.contains && linkLayer.contains(target))
+        ) {
+          continue
+        }
+        scheduleRefresh()
+        return
+      }
+    })
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
+    })
+  }
+
+  document.addEventListener('transitionend', scheduleRefresh, true)
+  document.addEventListener('animationend', scheduleRefresh, true)
 
   window.addEventListener('message', function (event) {
     var data = event.data
@@ -262,9 +333,12 @@
     if (data.type === 'pm:mode') {
       annotate = !!data.annotate
       if (!annotate) {
+        hoverEl = null
+        selectedEl = null
         hoverBox.style.display = 'none'
         selectBox.style.display = 'none'
       }
+      scheduleRefresh()
     }
     if (data.type === 'pm:link') {
       showLinks(data.anchors || [], !!data.focus)
