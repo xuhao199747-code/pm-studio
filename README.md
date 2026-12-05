@@ -120,4 +120,4 @@ pm-studio/
 
 ## 版本
 
-当前 `1.0.0`。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 `1.1.0`。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)。
