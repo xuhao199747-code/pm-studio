@@ -3,7 +3,7 @@
 ## 目标
 
 将 PRD 的 Markdown 文件保存并（按需）转换为 Word，最后汇报结果。md 文件已在检查
-环节落盘到 `.pm/features/<功能id>/prd.md`，本环节不重复编写内容，只做转换与汇报。
+环节落盘到 `.pm/features/<PRD-id>/prd.md`，本环节不重复编写内容，只做转换与汇报。
 
 ## 一、按需生成 Word 规则
 
@@ -20,8 +20,8 @@
 ```
 请将 PRD 的 Markdown 文件转换为 Word（.docx）文件。
 
-【源文件】<.pm/features/<功能id>/prd.md 的路径>
-【目标文件】<.pm/features/<功能id>/exports/<yyyy-mm-dd>.docx 的路径>
+【源文件】<.pm/features/<PRD-id>/prd.md 的路径>
+【目标文件】<.pm/features/<PRD-id>/exports/<yyyy-mm-dd>.docx 的路径>
 
 请按以下步骤执行：
 1. 用 Read 确认源文件存在；不存在则直接返回「源文件缺失」，停止执行

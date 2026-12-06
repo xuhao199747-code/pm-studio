@@ -2,16 +2,15 @@
 
 ## 一、功能的边界
 
-一个功能 = 一个文件夹，不是一次会话、也不是一个任务：
+一次迭代 = 一个 PRD 文件夹，不是一次会话、也不是一个任务：
 
 ```text
-.pm/features/<功能id>/
+.pm/features/<PRD-id>/
   feature.json
   prd.md
-  flow.json
+  flows.json
   fields.json
   changes.md
-  annotations.json
   history/
 ```
 
@@ -36,18 +35,14 @@
 
 ## 回归项
 - 需要复测的关键路径
-
-## 未归类标注
-- 尚未挂到流程步骤的元素标注
 ```
 
 ## 三、工作流
 
 1. 需求开始时建立功能文件夹，从 `feature.json` 记录 ID 与目标。
 2. 改动过程中把行为变更写进 `changes.md`，不写代码 diff。
-3. 未挂流程步骤的元素标注汇总到「未归类标注」，不允许静默丢失。
-4. 交付时把 `changes.md` 与 PRD、流程、字段一起打包。
-5. 需要回溯时把快照放进 `history/`，只增不改。
+3. 交付时把 `changes.md` 与 PRD、流程、字段一起打包。
+4. 需要回溯时把快照放进 `history/`，只增不改。
 
 ## 四、硬约束
 

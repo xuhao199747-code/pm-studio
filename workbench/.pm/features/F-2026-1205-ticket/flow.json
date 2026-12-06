@@ -1,19 +1,77 @@
 {
   "nodes": [
-    { "id": "s1", "name": "进入工单列表", "type": "page" },
-    { "id": "s2", "name": "点击新建工单", "type": "action" },
-    { "id": "s3", "name": "填写并提交", "type": "action" },
+    {
+      "id": "s1",
+      "name": "进入工单列表",
+      "type": "page",
+      "anchors": [
+        "ticket-page-title",
+        "ticket-search",
+        "filter-status",
+        "filter-priority",
+        "ticket-table"
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "点击新建工单",
+      "type": "action",
+      "anchors": ["btn-new-ticket"]
+    },
+    {
+      "id": "s3",
+      "name": "填写并提交",
+      "type": "action",
+      "anchors": [
+        "modal-new-ticket",
+        "field-title",
+        "field-desc",
+        "field-type",
+        "field-priority",
+        "btn-submit-ticket"
+      ]
+    },
     { "id": "s4", "name": "校验必填与重复", "type": "rule" },
     { "id": "s5", "name": "生成编号，状态=待受理", "type": "system" },
     { "id": "s6", "name": "列表显示新工单", "type": "feedback" },
-    { "id": "s7", "name": "处理人受理并指派", "type": "action" },
-    { "id": "s8", "name": "状态=处理中", "type": "system" },
-    { "id": "s9", "name": "填写处理说明并解决", "type": "action" },
+    {
+      "id": "s7",
+      "name": "处理人受理并指派",
+      "type": "action",
+      "anchors": ["ticket-detail", "detail-actions", "action-accept"]
+    },
+    {
+      "id": "s8",
+      "name": "状态=处理中",
+      "type": "system",
+      "anchors": ["detail-status"]
+    },
+    {
+      "id": "s9",
+      "name": "填写处理说明并解决",
+      "type": "action",
+      "anchors": ["detail-note", "action-resolve"]
+    },
     { "id": "s10", "name": "状态=待确认", "type": "system" },
-    { "id": "s11", "name": "提交人确认关闭", "type": "action" },
+    {
+      "id": "s11",
+      "name": "提交人确认关闭",
+      "type": "action",
+      "anchors": ["action-close"]
+    },
     { "id": "s12", "name": "状态=已关闭", "type": "system" },
-    { "id": "s13", "name": "提交人打回", "type": "action" },
-    { "id": "s14", "name": "7 天内重新打开", "type": "action" }
+    {
+      "id": "s13",
+      "name": "提交人打回",
+      "type": "action",
+      "anchors": ["action-reject"]
+    },
+    {
+      "id": "s14",
+      "name": "7 天内重新打开",
+      "type": "action",
+      "anchors": ["action-reopen"]
+    }
   ],
   "edges": [
     { "from": "s1", "to": "s2", "label": "点击新建" },

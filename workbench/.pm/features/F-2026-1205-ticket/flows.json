@@ -1,0 +1,209 @@
+{
+  "flows": [
+    {
+      "id": "FLOW-001",
+      "title": "工单列表",
+      "feature": "list",
+      "nodes": [
+        {
+          "id": "s1",
+          "name": "进入工单列表",
+          "type": "page",
+          "anchors": [
+            "ticket-page-title",
+            "ticket-search",
+            "filter-status",
+            "filter-priority",
+            "ticket-table"
+          ]
+        }
+      ],
+      "edges": []
+    },
+    {
+      "id": "FLOW-002",
+      "title": "新建工单",
+      "feature": "create",
+      "nodes": [
+        {
+          "id": "s2",
+          "name": "点击新建工单",
+          "type": "action",
+          "anchors": [
+            "btn-new-ticket"
+          ]
+        },
+        {
+          "id": "s3",
+          "name": "填写并提交",
+          "type": "action",
+          "anchors": [
+            "modal-new-ticket",
+            "field-title",
+            "field-desc",
+            "field-type",
+            "field-priority",
+            "btn-submit-ticket"
+          ]
+        },
+        {
+          "id": "s4",
+          "name": "校验必填与重复",
+          "type": "rule"
+        },
+        {
+          "id": "s5",
+          "name": "生成编号，状态=待受理",
+          "type": "system"
+        },
+        {
+          "id": "s6",
+          "name": "列表显示新工单",
+          "type": "feedback"
+        }
+      ],
+      "edges": [
+        {
+          "from": "s2",
+          "to": "s3",
+          "label": "填写表单"
+        },
+        {
+          "from": "s3",
+          "to": "s4",
+          "label": "提交"
+        },
+        {
+          "from": "s4",
+          "to": "s3",
+          "label": "校验失败"
+        },
+        {
+          "from": "s4",
+          "to": "s5",
+          "label": "通过"
+        },
+        {
+          "from": "s5",
+          "to": "s6",
+          "label": "创建成功"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-003",
+      "title": "工单状态流转",
+      "feature": "detail",
+      "nodes": [
+        {
+          "id": "s7",
+          "name": "处理人受理并指派",
+          "type": "action",
+          "anchors": [
+            "ticket-detail",
+            "detail-actions",
+            "action-accept"
+          ]
+        },
+        {
+          "id": "s8",
+          "name": "状态=处理中",
+          "type": "system",
+          "anchors": [
+            "detail-status"
+          ]
+        },
+        {
+          "id": "s9",
+          "name": "填写处理说明并解决",
+          "type": "action",
+          "anchors": [
+            "detail-note",
+            "action-resolve"
+          ]
+        },
+        {
+          "id": "s10",
+          "name": "状态=待确认",
+          "type": "system"
+        },
+        {
+          "id": "s11",
+          "name": "提交人确认关闭",
+          "type": "action",
+          "anchors": [
+            "action-close"
+          ]
+        },
+        {
+          "id": "s12",
+          "name": "状态=已关闭",
+          "type": "system"
+        },
+        {
+          "id": "s13",
+          "name": "提交人打回",
+          "type": "action",
+          "anchors": [
+            "action-reject"
+          ]
+        },
+        {
+          "id": "s14",
+          "name": "7 天内重新打开",
+          "type": "action",
+          "anchors": [
+            "action-reopen"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "s7",
+          "to": "s8",
+          "label": "受理成功"
+        },
+        {
+          "from": "s8",
+          "to": "s9",
+          "label": "处理"
+        },
+        {
+          "from": "s9",
+          "to": "s10",
+          "label": "解决"
+        },
+        {
+          "from": "s10",
+          "to": "s11",
+          "label": "确认"
+        },
+        {
+          "from": "s10",
+          "to": "s13",
+          "label": "打回"
+        },
+        {
+          "from": "s13",
+          "to": "s8",
+          "label": "重新处理"
+        },
+        {
+          "from": "s11",
+          "to": "s12",
+          "label": "关闭"
+        },
+        {
+          "from": "s12",
+          "to": "s14",
+          "label": "7 天内"
+        },
+        {
+          "from": "s14",
+          "to": "s8",
+          "label": "恢复处理"
+        }
+      ]
+    }
+  ]
+}

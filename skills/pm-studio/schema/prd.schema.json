@@ -5,9 +5,12 @@
   "required": [
     "meta",
     "revision",
+    "decision",
+    "research",
     "overview",
     "summary",
-    "mainFlow",
+    "flows",
+    "traceability",
     "usersAndScenarios",
     "details",
     "nonFunctional",
@@ -18,12 +21,133 @@
     "meta": { "type": "object", "required": ["featureId", "title", "status"] },
     "revision": { "type": "array" },
     "overview": { "type": "string" },
+    "decision": {
+      "type": "object",
+      "description": "新 PRD 必填：问题、证据、目标、指标、非目标、关键假设",
+      "properties": {
+        "problem": { "type": "string" },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "whyNow": { "type": "string" },
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "target"],
+            "properties": {
+              "name": { "type": "string" },
+              "baseline": { "type": "string" },
+              "target": { "type": "string" },
+              "window": { "type": "string" }
+            }
+          }
+        },
+        "nonGoals": { "type": "array", "items": { "type": "string" } },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["assumption"],
+            "properties": {
+              "assumption": { "type": "string" },
+              "impact": { "type": "string" },
+              "validation": { "type": "string" },
+              "owner": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "research": {
+      "type": "object",
+      "description": "写前预调研：现有入口、实现、参考、约束、待确认",
+      "required": ["entry", "implementation", "references", "constraints", "openQuestions"],
+      "properties": {
+        "entry": {
+          "type": "string",
+          "description": "现有页面、路由、菜单或入口按钮"
+        },
+        "implementation": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "现有组件、接口、字段、状态、权限"
+        },
+        "references": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "相似页面、设计规范、已有交互"
+        },
+        "constraints": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "不能动的老功能、兼容范围、已知问题"
+        },
+        "openQuestions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "没查到或无法判断的内容"
+        }
+      }
+    },
     "summary": { "type": "string" },
-    "mainFlow": {
+    "flows": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string" },
-      "description": "唯一主流程的节点 id，顺序与 flow.json 的 nodes 一致"
+      "description": "一份 PRD 的全部流程；每条流程必须有唯一 id",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "nodes"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^FLOW-[0-9]{3}$",
+            "description": "流程唯一 ID，例如 FLOW-001"
+          },
+          "title": { "type": "string" },
+          "feature": {
+            "type": "string",
+            "description": "可选：这条流程对应的功能 id"
+          },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "该流程的节点 id，顺序与 flows.json 一致"
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["from", "to"],
+              "properties": {
+                "from": { "type": "string" },
+                "to": { "type": "string" },
+                "label": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "traceability": {
+      "type": "array",
+      "description": "新 PRD 必填：REQ → 功能段 → 流程 → 节点 → 页面锚点 → 验收场景 → 字段",
+      "items": {
+        "type": "object",
+        "required": ["requirement", "section", "flowId", "flow", "acceptance"],
+        "properties": {
+          "requirement": { "type": "string" },
+          "section": { "type": "string" },
+          "flowId": {
+            "type": "string",
+            "description": "功能段所属流程 ID"
+          },
+          "flow": { "type": "array", "items": { "type": "string" } },
+          "anchors": { "type": "array", "items": { "type": "string" } },
+          "acceptance": { "type": "array", "items": { "type": "string" } },
+          "fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
     },
     "usersAndScenarios": { "type": "string" },
     "details": {
@@ -37,6 +161,10 @@
           "path",
           "roles",
           "stories",
+          "priority",
+          "acceptanceScenarios",
+          "independentTest",
+          "flowId",
           "flowFrom",
           "flowTo",
           "flow",
@@ -45,19 +173,62 @@
           "inputOutput"
         ],
         "properties": {
+          "flowId": {
+            "type": "string",
+            "description": "本功能段所属流程 ID，例如 FLOW-002"
+          },
           "flowFrom": {
             "type": "string",
-            "description": "本功能段在主流程上的起始节点 id"
+            "description": "本功能段在所属流程内的起始节点 id"
           },
           "flowTo": {
             "type": "string",
-            "description": "本功能段在主流程上的结束节点 id"
+            "description": "本功能段在所属流程内的结束节点 id"
           },
           "flow": {
             "type": "array",
             "minItems": 1,
             "items": { "type": "string" },
-            "description": "本功能段包含的连续节点 id"
+            "description": "本功能段在所属流程内包含的连续节点 id"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["P0", "P1", "P2"],
+            "description": "需求优先级"
+          },
+          "acceptanceScenarios": {
+            "type": "array",
+            "description": "Given / When / Then 验收场景",
+            "items": {
+              "type": "object",
+              "required": ["id", "type", "given", "when", "then"],
+              "properties": {
+                "id": { "type": "string" },
+                "type": { "type": "string" },
+                "given": { "type": "string" },
+                "when": { "type": "string" },
+                "then": { "type": "string" }
+              }
+            }
+          },
+          "independentTest": {
+            "type": "object",
+            "description": "只做这一条故事时，能否独立演示和验收",
+            "required": ["seed", "action", "result"],
+            "properties": {
+              "seed": {
+                "type": "string",
+                "description": "起始数据或前置状态"
+              },
+              "action": {
+                "type": "string",
+                "description": "只做这一条时执行的一个动作"
+              },
+              "result": {
+                "type": "string",
+                "description": "不依赖其他功能也能看到的结果"
+              }
+            }
           }
         }
       }

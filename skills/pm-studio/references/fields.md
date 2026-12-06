@@ -2,7 +2,7 @@
 
 ## 一、输出形态
 
-写到 `.pm/features/<功能id>/fields.json`，是一个数组。每项固定七个键，没有的键留
+写到 `.pm/features/<PRD-id>/fields.json`，是一个数组。每项固定七个键，没有的键留
 空字符串，不要省略：
 
 ```json

@@ -61,6 +61,7 @@ button, input, textarea, select { font-family: inherit; }
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   background: #fff;
   border: 1px solid var(--line);
@@ -71,6 +72,7 @@ button, input, textarea, select { font-family: inherit; }
 
 .search {
   flex: 1;
+  min-width: 220px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -85,6 +87,7 @@ button, input, textarea, select { font-family: inherit; }
   outline: none;
   background: transparent;
   flex: 1;
+  min-width: 0;
   font-size: 13px;
 }
 
@@ -113,10 +116,10 @@ select {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line); }
 th { background: #fafbfe; color: var(--muted); font-weight: 600; font-size: 12px; }
 tbody tr { cursor: pointer; }

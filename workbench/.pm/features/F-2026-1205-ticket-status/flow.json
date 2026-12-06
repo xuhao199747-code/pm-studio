@@ -1,13 +1,48 @@
 {
   "nodes": [
-    { "id": "t1", "name": "打开工单详情", "type": "page" },
-    { "id": "t2", "name": "受理并指派", "type": "action" },
-    { "id": "t3", "name": "状态=处理中", "type": "system" },
-    { "id": "t4", "name": "填写处理说明并解决", "type": "action" },
+    {
+      "id": "t1",
+      "name": "打开工单详情",
+      "type": "page",
+      "anchors": ["ticket-detail"]
+    },
+    {
+      "id": "t2",
+      "name": "受理并指派",
+      "type": "action",
+      "anchors": ["detail-actions", "action-accept"]
+    },
+    {
+      "id": "t3",
+      "name": "状态=处理中",
+      "type": "system",
+      "anchors": ["detail-status"]
+    },
+    {
+      "id": "t4",
+      "name": "填写处理说明并解决",
+      "type": "action",
+      "anchors": ["detail-note", "action-resolve"]
+    },
     { "id": "t5", "name": "状态=待确认", "type": "system" },
-    { "id": "t6", "name": "确认关闭", "type": "action" },
-    { "id": "t7", "name": "打回", "type": "action" },
-    { "id": "t8", "name": "7 天内重新打开", "type": "action" }
+    {
+      "id": "t6",
+      "name": "确认关闭",
+      "type": "action",
+      "anchors": ["action-close"]
+    },
+    {
+      "id": "t7",
+      "name": "打回",
+      "type": "action",
+      "anchors": ["action-reject"]
+    },
+    {
+      "id": "t8",
+      "name": "7 天内重新打开",
+      "type": "action",
+      "anchors": ["action-reopen"]
+    }
   ],
   "edges": [
     { "from": "t1", "to": "t2" },

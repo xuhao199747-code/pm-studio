@@ -1,39 +1,32 @@
-export type AnchorKind = 'data-pm-id' | 'id' | 'path'
-
-export interface Anchor {
-  kind: AnchorKind
-  value: string
-}
-
-export interface Annotation {
-  id: string
-  anchor: Anchor
-  elementLabel: string
-  step: string
-  trigger: string
-  precondition: string
-  feedback: string
-  jump: string
-  exception: string
-  note?: string
-  updatedAt: string
-}
-
 export interface FlowNode {
   id: string
   name: string
   type: string
+  anchors?: string[]
+  position?: { x: number; y: number }
 }
 
 export interface FlowEdge {
   from: string
   to: string
   label?: string
+  sourceHandle?: string
+  targetHandle?: string
 }
 
 export interface Flow {
   nodes: FlowNode[]
   edges: FlowEdge[]
+}
+
+export interface FlowDoc extends Flow {
+  id: string
+  title: string
+  feature?: string
+}
+
+export interface FlowFile {
+  flows: FlowDoc[]
 }
 
 export interface FieldDef {
@@ -57,14 +50,6 @@ export interface Chapter {
   content: string
 }
 
-export interface SelectedElement {
-  anchor: Anchor
-  pmId?: string
-  tag: string
-  label: string
-  text: string
-}
-
 export interface LinkDemo {
   route?: string
   state?: string
@@ -75,6 +60,8 @@ export interface CatalogPrd {
   title: string
   feature: string
   demo?: LinkDemo | null
+  pinned?: boolean
+  flowId?: string
   flow?: string[]
   anchors?: string[]
   functions?: CatalogFunction[]
@@ -84,6 +71,7 @@ export interface CatalogFunction {
   id: string
   title: string
   section?: string
+  flowId?: string
   flow?: string[]
   anchors?: string[]
 }
@@ -91,6 +79,7 @@ export interface CatalogFunction {
 export interface CatalogCategory {
   id: string
   title: string
+  pinned?: boolean
   prds: CatalogPrd[]
 }
 
@@ -103,10 +92,6 @@ export interface SectionSlice {
   content: string
   line: number
   end: number
-}
-
-export function sameAnchor(a: Anchor, b: Anchor): boolean {
-  return !!a && !!b && a.kind === b.kind && a.value === b.value
 }
 
 async function ensureOk(res: Response): Promise<Response> {
@@ -134,6 +119,86 @@ export async function saveText(rel: string, content: string): Promise<void> {
       body: JSON.stringify({ path: rel, content })
     })
   )
+}
+
+export async function trashPath(rel: string): Promise<void> {
+  await ensureOk(
+    await fetch('/__pm/trash', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: rel })
+    })
+  )
+}
+
+export function parseFlows(legacyRaw: string, flowsRaw: string): FlowDoc[] {
+  try {
+    const data = JSON.parse(flowsRaw) as FlowFile
+    if (Array.isArray(data.flows) && data.flows.length > 0) {
+      return data.flows
+        .filter(
+          (item) =>
+            !!item &&
+            typeof item.id === 'string' &&
+            Array.isArray(item.nodes)
+        )
+        .map((item) => ({
+          id: item.id,
+          title: item.title || item.id,
+          feature: item.feature,
+          nodes: item.nodes,
+          edges: Array.isArray(item.edges) ? item.edges : []
+        }))
+    }
+  } catch {
+    /* fall through to legacy */
+  }
+  try {
+    const legacy = JSON.parse(legacyRaw) as Partial<Flow>
+    if (Array.isArray(legacy.nodes) && legacy.nodes.length > 0) {
+      return [
+        {
+          id: 'main',
+          title: '主流程',
+          nodes: legacy.nodes,
+          edges: Array.isArray(legacy.edges) ? legacy.edges : []
+        }
+      ]
+    }
+  } catch {
+    /* ignore */
+  }
+  return []
+}
+
+export function functionFlowId(
+  fn: CatalogFunction,
+  flows: FlowDoc[]
+): string {
+  if (fn.flowId && flows.some((flow) => flow.id === fn.flowId)) {
+    return fn.flowId
+  }
+  if (fn.flow?.length) {
+    const hit = flows.find((flow) => {
+      const ids = new Set(flow.nodes.map((node) => node.id))
+      return fn.flow?.every((id) => ids.has(id))
+    })
+    if (hit) return hit.id
+  }
+  return flows[0]?.id || ''
+}
+
+export function sortCatalog(
+  categories: CatalogCategory[]
+): CatalogCategory[] {
+  const byPinned = <T extends { pinned?: boolean }>(a: T, b: T) =>
+    Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+  return [...categories]
+    .sort(byPinned)
+    .map((category) => ({
+      ...category,
+      prds: [...category.prds].sort(byPinned)
+    }))
 }
 
 export function parseChapters(full: string): Chapter[] {
@@ -216,11 +281,13 @@ export function parseCatalog(raw: string): CatalogCategory[] {
   try {
     const data = JSON.parse(raw) as CatalogFile
     if (Array.isArray(data.categories)) {
-      return data.categories.filter(
-        (category) =>
-          !!category &&
-          typeof category.id === 'string' &&
-          Array.isArray(category.prds)
+      return sortCatalog(
+        data.categories.filter(
+          (category) =>
+            !!category &&
+            typeof category.id === 'string' &&
+            Array.isArray(category.prds)
+        )
       )
     }
   } catch {

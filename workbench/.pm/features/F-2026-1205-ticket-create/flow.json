@@ -1,8 +1,23 @@
 {
   "nodes": [
-    { "id": "c1", "name": "点击新建工单", "type": "action" },
-    { "id": "c2", "name": "填写表单", "type": "action" },
-    { "id": "c3", "name": "校验标题与描述", "type": "rule" },
+    {
+      "id": "c1",
+      "name": "点击新建工单",
+      "type": "action",
+      "anchors": ["btn-new-ticket", "modal-new-ticket"]
+    },
+    {
+      "id": "c2",
+      "name": "填写表单",
+      "type": "action",
+      "anchors": ["field-title", "field-desc", "field-type", "field-priority"]
+    },
+    {
+      "id": "c3",
+      "name": "校验标题与描述",
+      "type": "rule",
+      "anchors": ["btn-submit-ticket"]
+    },
     { "id": "c4", "name": "生成编号，状态=待受理", "type": "system" },
     { "id": "c5", "name": "列表显示新工单", "type": "feedback" }
   ],

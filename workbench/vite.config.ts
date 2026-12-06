@@ -8,6 +8,7 @@ import path from 'node:path'
 const root = process.cwd()
 const pmDir = path.resolve(root, '.pm')
 const DEFAULT_TARGET = `http://127.0.0.1:${process.env.PM_FIXTURE_PORT || 5179}`
+const isReadOnly = () => process.env.PM_READONLY === '1'
 
 function json(res: any, status: number, body: unknown) {
   res.statusCode = status
@@ -194,6 +195,10 @@ function pmPlugin(): Plugin {
         }
 
         try {
+          if (url.pathname === '/__pm/capabilities' && req.method === 'GET') {
+            return json(res, 200, { writable: !isReadOnly() })
+          }
+
           if (url.pathname === '/__pm/features' && req.method === 'GET') {
             const featuresDir = path.join(pmDir, 'features')
             let ids: string[] = []
@@ -218,6 +223,7 @@ function pmPlugin(): Plugin {
           }
 
           if (url.pathname === '/__pm/save' && req.method === 'POST') {
+            if (isReadOnly()) return text(res, 403, 'readonly')
             const raw = await readBody(req)
             let payload: { path?: string; content?: string } = {}
             try {
@@ -230,6 +236,38 @@ function pmPlugin(): Plugin {
             fs.mkdirSync(path.dirname(abs), { recursive: true })
             fs.writeFileSync(abs, payload.content ?? '', 'utf8')
             return json(res, 200, { ok: true, path: path.relative(root, abs) })
+          }
+
+          if (url.pathname === '/__pm/trash' && req.method === 'POST') {
+            if (isReadOnly()) return text(res, 403, 'readonly')
+            const raw = await readBody(req)
+            let payload: { path?: string } = {}
+            try {
+              payload = JSON.parse(raw)
+            } catch {
+              return text(res, 400, 'invalid json')
+            }
+            const abs = resolveInsidePm(payload.path || '')
+            if (!abs) return text(res, 400, 'path outside .pm/')
+            const relative = path.relative(pmDir, abs)
+            if (!relative.startsWith(`features${path.sep}`)) {
+              return text(res, 400, 'only feature folders can be trashed')
+            }
+            if (!fs.existsSync(abs)) {
+              return json(res, 200, { ok: true, moved: false })
+            }
+            const trashDir = path.join(pmDir, '.trash')
+            fs.mkdirSync(trashDir, { recursive: true })
+            const dest = path.join(
+              trashDir,
+              `${Date.now()}-${path.basename(abs)}`
+            )
+            fs.renameSync(abs, dest)
+            return json(res, 200, {
+              ok: true,
+              moved: true,
+              path: path.relative(root, dest)
+            })
           }
 
           return next()
