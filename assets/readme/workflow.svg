@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240" role="img" aria-labelledby="title desc">
+  <title id="title">PM Studio 的四步工作流</title>
+  <desc id="desc">从说一句需求开始，写入 .pm 文件夹，在工作台评审，最后导出 Markdown 或交付包。</desc>
+
+  <rect width="1200" height="240" rx="24" fill="#0B1220"/>
+
+  <text x="64" y="58" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="28" font-weight="700">从一句话到可交付文档</text>
+  <text x="64" y="86" fill="#8FA1BF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="17">四个动作，一条链路；所有文件落在同一个 .pm 文件夹。</text>
+
+  <g id="steps">
+    <g transform="translate(64 116)">
+      <rect width="250" height="90" rx="14" fill="#0F1829" stroke="#24324A"/>
+      <circle cx="28" cy="28" r="14" fill="#4C8DFF"/>
+      <text x="28" y="33" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">1</text>
+      <text x="52" y="34" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="600">说一句需求</text>
+      <text x="20" y="66" fill="#8FA1BF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15">“给工单加批量导出”</text>
+    </g>
+
+    <g transform="translate(344 116)">
+      <rect width="250" height="90" rx="14" fill="#0F1829" stroke="#24324A"/>
+      <circle cx="28" cy="28" r="14" fill="#4C8DFF"/>
+      <text x="28" y="33" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">2</text>
+      <text x="52" y="34" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="600">写 .pm 文件夹</text>
+      <text x="20" y="66" fill="#8FA1BF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15">4 个文件，1 个文件夹</text>
+    </g>
+
+    <g transform="translate(624 116)">
+      <rect width="250" height="90" rx="14" fill="#0F1829" stroke="#24324A"/>
+      <circle cx="28" cy="28" r="14" fill="#4C8DFF"/>
+      <text x="28" y="33" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">3</text>
+      <text x="52" y="34" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="600">工作台评审</text>
+      <text x="20" y="66" fill="#8FA1BF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15">PRD 库 · Demo · 流程</text>
+    </g>
+
+    <g transform="translate(904 116)">
+      <rect width="250" height="90" rx="14" fill="#0F1829" stroke="#24324A"/>
+      <circle cx="28" cy="28" r="14" fill="#F5A524"/>
+      <text x="28" y="33" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">4</text>
+      <text x="52" y="34" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21" font-weight="600">导出交付</text>
+      <text x="20" y="66" fill="#8FA1BF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15">Markdown · 交付包</text>
+    </g>
+
+    <g fill="#3B4F70">
+      <path d="M318 161 H344"/>
+      <path d="M341 157 L348 161 L341 165 Z"/>
+      <path d="M598 161 H624"/>
+      <path d="M621 157 L628 161 L621 165 Z"/>
+      <path d="M878 161 H904"/>
+      <path d="M901 157 L908 161 L901 165 Z"/>
+    </g>
+  </g>
+</svg>

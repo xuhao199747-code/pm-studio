@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">PM Studio：把一句话需求变成可评审的 PRD、流程、字段和变更清单</title>
+  <desc id="desc">左侧是 PM Studio 的名称与一句话价值；右侧是 .pm 文件夹中的 prd.md、flows.json、fields.json、changes.md，以及一条由提交、校验、受理组成的流程。</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="1" stop-color="#0E1728"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.5" fill="#26344D"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+
+  <g id="title-block">
+    <text x="64" y="78" fill="#7FA8FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="2">PM STUDIO · ONE SKILL</text>
+
+    <text x="64" y="146" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="56" font-weight="700">把一句话需求</text>
+    <text x="64" y="210" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="56" font-weight="700">变成一套能评审的文档</text>
+
+    <text x="64" y="258" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="23">PRD · 流程 · 字段 · 变更，</text>
+    <text x="64" y="290" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="23">落在同一个 <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#DCE6F5">.pm</tspan> 文件夹里。</text>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#8FA1BF">
+      <rect x="64" y="310" width="104" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="82" y="329">ONE SKILL</text>
+      <rect x="180" y="310" width="150" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="198" y="329">MARKDOWN + JSON</text>
+      <rect x="342" y="310" width="124" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="360" y="329">LOCAL-FIRST</text>
+    </g>
+  </g>
+
+  <g id="project-proof">
+    <rect x="744" y="40" width="392" height="280" rx="20" fill="#0F1829" stroke="#24324A" stroke-width="1.5"/>
+    <rect x="760" y="56" width="360" height="248" rx="14" fill="url(#dots)" opacity="0.35"/>
+
+    <text x="768" y="84" fill="#8FA1BF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15">.pm/features/F-2026-1205-ticket</text>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#DCE6F5">
+      <rect x="768" y="110" width="10" height="10" rx="3" fill="#4C8DFF"/>
+      <text x="790" y="121">prd.md</text>
+
+      <rect x="768" y="140" width="10" height="10" rx="3" fill="#F5A524"/>
+      <text x="790" y="151">flows.json</text>
+
+      <rect x="768" y="170" width="10" height="10" rx="3" fill="#34D399"/>
+      <text x="790" y="181">fields.json</text>
+
+      <rect x="768" y="200" width="10" height="10" rx="3" fill="#A78BFA"/>
+      <text x="790" y="211">changes.md</text>
+    </g>
+
+    <text x="768" y="242" fill="#8FA1BF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">FLOW-002 · 新建工单</text>
+
+    <g id="mini-flow">
+      <rect x="768" y="254" width="76" height="30" rx="8" fill="#111C2F" stroke="#2B3B57"/>
+      <text x="806" y="274" text-anchor="middle" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">提交</text>
+
+      <rect x="858" y="254" width="76" height="30" rx="8" fill="#1F1A10" stroke="#F5A524"/>
+      <text x="896" y="274" text-anchor="middle" fill="#F7C46C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">校验</text>
+
+      <rect x="948" y="254" width="76" height="30" rx="8" fill="#111C2F" stroke="#2B3B57"/>
+      <text x="986" y="274" text-anchor="middle" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">受理</text>
+
+      <path d="M844 269 H858" stroke="#3B4F70" stroke-width="1.5"/>
+      <path d="M934 269 H948" stroke="#3B4F70" stroke-width="1.5"/>
+      <path d="M855 266 L861 269 L855 272 Z" fill="#3B4F70"/>
+      <path d="M945 266 L951 269 L945 272 Z" fill="#3B4F70"/>
+    </g>
+  </g>
+</svg>
