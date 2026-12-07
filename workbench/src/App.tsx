@@ -8,7 +8,9 @@ import {
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import FlowEditor from './FlowEditor'
+import FlowOverview from './FlowOverview'
 import {
+  buildAllFlowsMarkdown,
   buildFlowMarkdown,
   buildBundleMarkdown,
   buildBundleZip,
@@ -317,6 +319,9 @@ export default function App() {
   const [fullPrd, setFullPrd] = useState('')
   const [flows, setFlows] = useState<FlowDoc[]>([])
   const [activeFlowId, setActiveFlowId] = useState('')
+  const [flowView, setFlowView] = useState<'flow' | 'all'>('flow')
+  const [pathIds, setPathIds] = useState<string[] | null>(null)
+  const [focusedNodeId, setFocusedNodeId] = useState('')
   const [fields, setFields] = useState<FieldDef[]>([])
   const [changes, setChanges] = useState('')
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -411,15 +416,25 @@ export default function App() {
     : activeFunction
       ? []
       : selectedPrd?.flow || []
-  const flowStrip = useMemo(() => {
-    if (!activeFunction?.flow?.length) return []
-    return activeFunction.flow
-      .map((id) => flow.nodes.find((node) => node.id === id))
-      .filter((node): node is FlowNode => !!node)
-  }, [activeFunction, flow.nodes])
-  const focusStepIndex = focusStep?.stepId
-    ? flowStrip.findIndex((node) => node.id === focusStep.stepId)
-    : -1
+  const flowHighlightIds = useMemo(() => {
+    if (
+      activeFunction &&
+      functionFlowId(activeFunction, flows) !== activeFlow.id
+    ) {
+      return []
+    }
+    if (pathIds) return pathIds
+    if (focusStep?.stepId) return activeFlow.nodes.map((node) => node.id)
+    return linkedFlowIds
+  }, [
+    activeFlow.id,
+    activeFlow.nodes,
+    activeFunction,
+    flows,
+    focusStep?.stepId,
+    linkedFlowIds,
+    pathIds
+  ])
   const demoSource = useMemo(
     () =>
       selectedPrd?.demo
@@ -871,6 +886,8 @@ export default function App() {
       const next = { categoryId, prdId: prd.id }
       setPicking(false)
       setFocusStep(null)
+      setPathIds(null)
+      setFocusedNodeId('')
       setActiveFlowId(prd.flowId || '')
       setSelection(next)
       writeHashSelection(next)
@@ -899,6 +916,8 @@ export default function App() {
       const next = { categoryId, prdId: prd.id, functionId }
       setPicking(false)
       setFocusStep(focus || null)
+      setPathIds(null)
+      setFocusedNodeId('')
       const resolvedFlowId =
         flowId ||
         (prd.feature === feature
@@ -959,20 +978,24 @@ export default function App() {
         node.anchors?.includes(pmId)
       )
       const focus = { anchor: pmId, stepId: step?.id || '' }
+      setFlowView('flow')
+      setPathIds(null)
+      setFocusedNodeId('')
       if (hit.functionId) {
         selectFunction(
           hit.categoryId,
           hit.prd,
           hit.functionId,
-          false,
+          true,
           focus,
           targetFlow?.id
         )
       } else {
-        selectPrd(hit.categoryId, hit.prd, false)
+        selectPrd(hit.categoryId, hit.prd, true)
         if (targetFlow?.id) setActiveFlowId(targetFlow.id)
         setFocusStep(focus)
       }
+      setRightTab(step ? 'flow' : 'prd')
     },
     [
       anchorLinks,
@@ -1216,6 +1239,20 @@ export default function App() {
     )
     flash('已下载本流程 Markdown')
   }, [activeFlow, flash])
+
+  const downloadAllFlowsMarkdown = useCallback(() => {
+    const name = `${exportInput.title}-全部流程`
+      .replace(/[\\/:*?"<>|#\s]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    downloadText(
+      `${name || '全部流程'}.md`,
+      buildAllFlowsMarkdown({
+        title: exportInput.title,
+        flows
+      })
+    )
+    flash(`已下载 ${flows.length} 条流程的 Markdown`)
+  }, [exportInput.title, flash, flows])
 
   const downloadBundle = useCallback(async () => {
     if (exporting) return
@@ -1591,19 +1628,38 @@ export default function App() {
         <aside className="right">
           {flows.length > 1 && (
             <div className="flow-switch">
-              <span className="flow-switch-label">流程</span>
+              <span className="flow-switch-label">当前流程</span>
               <div className="flow-switch-tabs">
+                <button
+                  className={
+                    flowView === 'all'
+                      ? 'flow-switch-btn active'
+                      : 'flow-switch-btn'
+                  }
+                  onClick={() => {
+                    setFlowView('all')
+                    setFocusStep(null)
+                    setPathIds(null)
+                    setFocusedNodeId('')
+                  }}
+                  title={`${flows.length} 条流程串在一起看`}
+                >
+                  全部
+                </button>
                 {flows.map((item) => (
                   <button
                     key={item.id}
                     className={
-                      item.id === activeFlow.id
+                      flowView === 'flow' && item.id === activeFlow.id
                         ? 'flow-switch-btn active'
                         : 'flow-switch-btn'
                     }
                     onClick={() => {
+                      setFlowView('flow')
                       setActiveFlowId(item.id)
                       setFocusStep(null)
+                      setPathIds(null)
+                      setFocusedNodeId('')
                       if (
                         activeFunction &&
                         functionFlowId(activeFunction, flows) !== item.id
@@ -1712,25 +1768,6 @@ export default function App() {
                     {mode === 'edit' ? '编辑中 · 停手 500ms 自动保存' : '评审中 · 只读'}
                   </span>
                 </div>
-                {flowStrip.length > 0 && (
-                  <button
-                    className="flow-jump"
-                    onClick={() => setRightTab('flow')}
-                    title="到流程 Tab 查看完整流程图"
-                  >
-                    <span className="flow-jump-title">
-                      {flow.title} · {flowStrip.length} 步
-                    </span>
-                    <span className="flow-jump-now">
-                      {focusStep
-                        ? focusStepIndex >= 0
-                          ? `当前：第 ${focusStepIndex + 1} 步`
-                          : '未绑定具体步骤'
-                        : '点击查看完整流程'}
-                    </span>
-                    <span className="flow-jump-go">查看 →</span>
-                  </button>
-                )}
                 {mode === 'edit' && editable ? (
                   <textarea
                     className="prd-editor"
@@ -1762,54 +1799,91 @@ export default function App() {
               <div className="pane flow-pane">
                 <div className="pane-head">
                   <span>
-                    流程图 · {activeFlow.title}
+                    {flowView === 'all'
+                      ? `全部流程 · ${flows.length} 条`
+                      : `流程图 · ${activeFlow.title}`}
                     {mode === 'edit' && editable && (
                       <span className="sec-name"> · 编辑中 · 自动保存</span>
                     )}
                   </span>
                   <button
                     className="flow-download"
-                    onClick={downloadFlowMarkdown}
-                    title="把当前流程导出成 Markdown（含 Mermaid 流程图）"
+                    onClick={
+                      flowView === 'all'
+                        ? downloadAllFlowsMarkdown
+                        : downloadFlowMarkdown
+                    }
+                    title={
+                      flowView === 'all'
+                        ? '把所有流程导出成一个 Markdown（含 Mermaid 流程图）'
+                        : '把当前流程导出成 Markdown（含 Mermaid 流程图）'
+                    }
                   >
-                    下载流程 .md
+                    {flowView === 'all' ? '下载全部流程 .md' : '下载流程 .md'}
                   </button>
                 </div>
-                <div className="flow-tip">
-                  {activeFunction
-                    ? `当前功能：${activeFunction.title}，高亮的是它经过的步骤；点节点可跳到对应 PRD 章节`
-                    : selectedPrd
-                      ? `当前 PRD：${selectedPrd.title}，高亮的是它经过的步骤`
-                      : '点左侧 PRD 后，这里会高亮对应步骤'}
-                </div>
-                <FlowEditor
-                  flow={activeFlow}
-                  editable={mode === 'edit' && editable}
-                  highlightIds={
-                    !activeFunction ||
-                    functionFlowId(activeFunction, flows) === activeFlow.id
-                      ? linkedFlowIds
-                      : []
-                  }
-                  onChange={onFlowChange}
-                  onNodeClick={(id) => {
-                    const linked = nodeLinks.get(`${activeFlow.id}::${id}`)
-                    if (linked?.functionId) {
-                      selectFunction(
-                        linked.categoryId,
-                        linked.prd,
-                        linked.functionId
-                      )
-                    } else if (linked) {
-                      selectPrd(linked.categoryId, linked.prd, true)
-                    }
-                  }}
-                />
-                <div className="flow-tip">
-                  {mode === 'edit' && editable
-                    ? '拖动节点改位置 · 双击文字改 · 从圆点拖线连到下一步 · Delete 删选中'
-                    : '评审模式：可缩放、拖动查看，不能改内容'}
-                </div>
+                {flowView === 'all' ? (
+                  <>
+                    <div className="flow-tip">
+                      {selectedPrd?.title || featureName} 的 {flows.length}{' '}
+                      条流程串在一起；点节点进入对应流程并高亮这一步。
+                    </div>
+                    <FlowOverview
+                      flows={flows}
+                      activeFlowId={activeFlow.id}
+                      onOpenFlow={(flowId, nodeId) => {
+                        setFlowView('flow')
+                        setActiveFlowId(flowId)
+                        setPathIds(null)
+                        setFocusedNodeId(nodeId || '')
+                        setFocusStep(
+                          nodeId ? { anchor: '', stepId: nodeId } : null
+                        )
+                      }}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className="flow-tip">
+                      {activeFunction
+                        ? `当前功能：${activeFunction.title}；橙框是它经过的步骤，点节点会高亮这一整串流程`
+                        : selectedPrd
+                          ? `当前 PRD：${selectedPrd.title}；点节点会高亮这一整串流程`
+                          : '点左侧 PRD 后，这里会高亮对应步骤'}
+                    </div>
+                    <FlowEditor
+                      flow={activeFlow}
+                      editable={mode === 'edit' && editable}
+                      highlightIds={flowHighlightIds}
+                      focusedId={focusStep?.stepId || focusedNodeId}
+                      onChange={onFlowChange}
+                      onNodeClick={(id, chain) => {
+                        const linked = nodeLinks.get(`${activeFlow.id}::${id}`)
+                        if (linked?.functionId) {
+                          selectFunction(
+                            linked.categoryId,
+                            linked.prd,
+                            linked.functionId
+                          )
+                        } else if (linked) {
+                          selectPrd(linked.categoryId, linked.prd, true)
+                        }
+                        setFlowView('flow')
+                        setPathIds(chain)
+                        setFocusedNodeId(id)
+                      }}
+                      onPaneClick={() => {
+                        setPathIds(null)
+                        setFocusedNodeId('')
+                      }}
+                    />
+                    <div className="flow-tip">
+                      {mode === 'edit' && editable
+                        ? '拖动节点改位置 · 双击文字改 · 从圆点拖到空白处直接生成下一步 · Delete 删选中'
+                        : '评审模式：可缩放、拖动查看，不能改内容'}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

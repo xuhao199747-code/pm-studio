@@ -473,6 +473,7 @@ textarea {
   flex: 0 0 auto;
   font-size: 11px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .flow-switch-tabs {
@@ -648,47 +649,6 @@ textarea {
 
 .flow-strip-now {
   color: #fbbf24;
-}
-
-.flow-jump {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 10px;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-}
-
-.flow-jump:hover {
-  border-color: rgba(79, 140, 255, 0.65);
-  background: rgba(79, 140, 255, 0.08);
-}
-
-.flow-jump-title {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.flow-jump-now {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.flow-jump-go {
-  color: #8bb6ff;
-  font-size: 11px;
-  white-space: nowrap;
 }
 
 .flow-strip-track {
@@ -1177,6 +1137,89 @@ textarea {
 .flow-node.highlight {
   border-color: rgba(245, 158, 11, 0.85);
   background: rgba(245, 158, 11, 0.12);
+}
+
+.flow-node.focused {
+  border-color: #fbbf24;
+  box-shadow:
+    0 0 0 3px rgba(245, 158, 11, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.flow-node.dimmed {
+  opacity: 0.25;
+  filter: grayscale(0.5);
+}
+
+.flow-node.overview {
+  cursor: pointer;
+}
+
+.flow-node.overview:hover {
+  border-color: rgba(79, 140, 255, 0.8);
+}
+
+.flow-handle-ghost {
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flow-lane {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px dashed #3d4553;
+  border-radius: 8px;
+  background: rgba(18, 21, 27, 0.92);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flow-lane:hover {
+  border-color: rgba(79, 140, 255, 0.7);
+}
+
+.flow-lane.dimmed {
+  opacity: 0.35;
+}
+
+.flow-lane-id {
+  color: #8bb6ff;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.flow-lane-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.flow-lane-count {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.react-flow__edge-path.flow-edge {
+  stroke: #59606e;
+  stroke-width: 1.4;
+}
+
+.react-flow__edge-path.flow-edge.highlight {
+  stroke: #f59e0b;
+  stroke-width: 2;
+}
+
+.react-flow__edge-path.flow-edge.selected {
+  stroke: var(--accent);
+  stroke-width: 2;
 }
 
 .flow-node-input {

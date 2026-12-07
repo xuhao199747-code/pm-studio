@@ -20,8 +20,10 @@ import {
   type Connection,
   type Edge,
   type EdgeProps,
+  type FinalConnectionState,
   type Node,
   type NodeProps,
+  type OnConnectEnd,
   type OnReconnect
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -32,6 +34,7 @@ interface FlowNodeData extends Record<string, unknown> {
   kind: string
   editable: boolean
   highlight?: boolean
+  focused?: boolean
   onLabelChange: (id: string, value: string) => void
   onKindChange: (id: string, value: string) => void
 }
@@ -41,6 +44,7 @@ type FlowNodeType = Node<FlowNodeData, 'flowNode'>
 interface FlowEdgeData extends Record<string, unknown> {
   label?: string
   editable: boolean
+  highlight?: boolean
   onLabelChange: (id: string, value: string) => void
 }
 
@@ -93,8 +97,31 @@ function layout(
   })
 }
 
-function kindLabel(kind: string) {
+export function kindLabel(kind: string) {
   return NODE_KINDS.find(([value]) => value === kind)?.[1] || kind
+}
+
+function connectedChain(edges: FlowEdgeType[], start: string) {
+  const adjacency = new Map<string, Set<string>>()
+  const link = (from: string, to: string) => {
+    if (!adjacency.has(from)) adjacency.set(from, new Set())
+    adjacency.get(from)?.add(to)
+  }
+  for (const edge of edges) {
+    link(edge.source, edge.target)
+    link(edge.target, edge.source)
+  }
+  const seen = new Set([start])
+  const queue = [start]
+  while (queue.length) {
+    const current = queue.shift() as string
+    for (const next of adjacency.get(current) || []) {
+      if (seen.has(next)) continue
+      seen.add(next)
+      queue.push(next)
+    }
+  }
+  return Array.from(seen)
 }
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNodeType>) {
@@ -109,7 +136,8 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNodeType>) {
       className={[
         'flow-node',
         selected ? 'selected' : '',
-        data.highlight ? 'highlight' : ''
+        data.highlight ? 'highlight' : '',
+        data.focused ? 'focused' : ''
       ]
         .filter(Boolean)
         .join(' ')}
@@ -207,7 +235,13 @@ function FlowEdgeView({
         path={edgePath}
         markerEnd={markerEnd}
         interactionWidth={22}
-        className={selected ? 'flow-edge selected' : 'flow-edge'}
+        className={[
+          'flow-edge',
+          selected ? 'selected' : '',
+          data?.highlight ? 'highlight' : ''
+        ]
+          .filter(Boolean)
+          .join(' ')}
       />
       {(label || editing) && (
         <EdgeLabelRenderer>
@@ -253,13 +287,17 @@ function InnerFlowEditor({
   flow,
   editable,
   highlightIds,
+  focusedId,
   onNodeClick,
+  onPaneClick,
   onChange
 }: {
   flow: FlowDoc
   editable: boolean
   highlightIds?: string[]
-  onNodeClick?: (id: string) => void
+  focusedId?: string
+  onNodeClick?: (id: string, chainIds: string[]) => void
+  onPaneClick?: () => void
   onChange: (flow: FlowDoc) => void
 }) {
   const flowRef = useRef(flow)
@@ -268,7 +306,7 @@ function InnerFlowEditor({
   const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdgeType>([])
   const [interaction, setInteraction] = useState<FlowInteraction>('pan')
   const [expanded, setExpanded] = useState(false)
-  const { fitView, getNodes, getEdges } = useReactFlow()
+  const { fitView, getNodes, getEdges, screenToFlowPosition } = useReactFlow()
 
   const emit = useCallback(
     (nextNodes: FlowNodeType[], nextEdges: FlowEdgeType[]) => {
@@ -427,24 +465,30 @@ function InnerFlowEditor({
           ...node.data,
           editable,
           highlight: Boolean(highlightIds?.includes(node.id)),
+          focused: node.id === focusedId,
           onLabelChange: updateLabel,
           onKindChange: updateKind
         }
       })),
-    [editable, highlightIds, nodes, updateKind, updateLabel]
+    [editable, focusedId, highlightIds, nodes, updateKind, updateLabel]
   )
 
   const renderedEdges = useMemo(
-    () =>
-      edges.map((edge) => ({
+    () => {
+      const highlighted = new Set(highlightIds || [])
+      return edges.map((edge) => ({
         ...edge,
         data: {
           ...edge.data,
           editable,
+          highlight: Boolean(
+            highlighted.has(edge.source) && highlighted.has(edge.target)
+          ),
           onLabelChange: updateEdgeLabel
         }
-      })),
-    [editable, edges, updateEdgeLabel]
+      }))
+    },
+    [editable, edges, highlightIds, updateEdgeLabel]
   )
 
   const onConnect = useCallback(
@@ -470,6 +514,95 @@ function InnerFlowEditor({
     [editable, edges, emit, nodes, setEdges, updateEdgeLabel]
   )
 
+  const onConnectEnd: OnConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      if (!editable) return
+      if (!('fromNode' in state) || !state.fromNode) return
+      if (state.isValid) return
+      if ('toNode' in state && state.toNode) return
+
+      const source = nodes.find((node) => node.id === state.fromNode?.id)
+      if (!source) return
+
+      const point =
+        'changedTouches' in event
+          ? event.changedTouches[0]
+          : (event as MouseEvent)
+      if (!point) return
+      const position = screenToFlowPosition({
+        x: point.clientX,
+        y: point.clientY
+      })
+      const sourceCenter = {
+        x: source.position.x + NODE_WIDTH / 2,
+        y: source.position.y + NODE_HEIGHT / 2
+      }
+      const distance = Math.hypot(
+        position.x - sourceCenter.x,
+        position.y - sourceCenter.y
+      )
+      if (distance < 60) return
+
+      const id = `n${Date.now().toString(36)}`
+      const sourceHandle =
+        ('fromHandle' in state ? state.fromHandle?.id : undefined) || 'bottom'
+      const targetHandle =
+        ({ top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as
+          Record<string, string>)[sourceHandle] || 'top'
+      const nextNode: FlowNodeType = {
+        id,
+        type: 'flowNode',
+        selected: true,
+        position: {
+          x: Math.round(position.x - NODE_WIDTH / 2),
+          y: Math.round(position.y - NODE_HEIGHT / 2)
+        },
+        data: {
+          label: '新步骤',
+          kind: 'action',
+          editable: true,
+          onLabelChange: updateLabel,
+          onKindChange: updateKind
+        }
+      }
+      const nextNodes = [
+        ...nodes.map((node) => ({ ...node, selected: false })),
+        nextNode
+      ]
+      const nextEdge: FlowEdgeType = {
+        id: `${source.id}-${id}-${Date.now()}`,
+        type: 'flowEdge',
+        source: source.id,
+        target: id,
+        sourceHandle,
+        targetHandle,
+        label: '',
+        data: {
+          label: '',
+          editable: true,
+          onLabelChange: updateEdgeLabel
+        },
+        markerEnd: { type: MarkerType.ArrowClosed }
+      }
+      const nextEdges = [...edges, nextEdge]
+      setNodes(nextNodes)
+      setEdges(nextEdges)
+      emit(nextNodes, nextEdges)
+    },
+    [
+      editable,
+      edges,
+      emit,
+      nodes,
+      screenToFlowPosition,
+      setEdges,
+      setNodes,
+      updateEdgeLabel,
+      updateKind,
+      updateLabel
+    ]
+  )
+
   const onReconnect: OnReconnect<FlowEdgeType> = useCallback(
     (oldEdge, connection) => {
       if (!editable) return
@@ -492,11 +625,13 @@ function InnerFlowEditor({
   )
 
   const addStep = useCallback(
-    (mode: 'free' | 'next' | 'branch' = 'next') => {
+    (mode: 'auto' | 'next' | 'branch' = 'next') => {
       if (!editable) return
       const branch = mode === 'branch'
       const selected =
-        mode === 'free' ? undefined : nodes.find((node) => node.selected)
+        mode === 'auto' || mode === 'next' || branch
+          ? nodes.find((node) => node.selected)
+          : undefined
       const id = `n${Date.now().toString(36)}`
       const newNode: FlowNodeType = {
         id,
@@ -588,7 +723,11 @@ function InnerFlowEditor({
       <div className="flow-toolbar">
         {editable && (
           <>
-            <button className="flow-tool" onClick={() => addStep('free')}>
+            <button
+              className="flow-tool"
+              onClick={() => addStep('auto')}
+              title="没选中节点时新建一个起点；选中节点时直接接在它后面"
+            >
               加节点
             </button>
             <button
@@ -665,8 +804,12 @@ function InnerFlowEditor({
           emit(nodes, nextEdges)
         }}
         onConnect={onConnect}
+        onConnectEnd={onConnectEnd}
         onReconnect={onReconnect}
-        onNodeClick={(_, node) => onNodeClick?.(node.id)}
+        onNodeClick={(_, node) => {
+          onNodeClick?.(node.id, connectedChain(edges, node.id))
+        }}
+        onPaneClick={() => onPaneClick?.()}
         onNodeDragStop={() => {
           const next = getNodes() as FlowNodeType[]
           setNodes(next)
@@ -702,7 +845,9 @@ export default function FlowEditor(props: {
   flow: FlowDoc
   editable: boolean
   highlightIds?: string[]
-  onNodeClick?: (id: string) => void
+  focusedId?: string
+  onNodeClick?: (id: string, chainIds: string[]) => void
+  onPaneClick?: () => void
   onChange: (flow: FlowDoc) => void
 }) {
   return (

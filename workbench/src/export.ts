@@ -38,6 +38,15 @@ function stripLeadingH1(markdown: string) {
   return markdown.replace(/^\s*#\s+[^\n]*\n?/, '').replace(/^\s+/, '')
 }
 
+const TYPE_LABELS: Record<string, string> = {
+  page: '页面',
+  action: '操作',
+  rule: '规则',
+  system: '系统',
+  feedback: '反馈',
+  decision: '判断'
+}
+
 function stepsSection(flow: FlowDoc) {
   if (flow.nodes.length === 0) return '_还没有步骤_'
   return flow.nodes
@@ -45,7 +54,8 @@ function stepsSection(flow: FlowDoc) {
       const anchors = node.anchors?.length
         ? ` · 页面元素：${node.anchors.join('、')}`
         : ''
-      return `${index + 1}. ${node.name}（${node.type}）${anchors}`
+      const type = TYPE_LABELS[node.type] || node.type
+      return `${index + 1}. ${node.name}（${type}）${anchors}`
     })
     .join('\n')
 }
@@ -82,6 +92,31 @@ export function buildFlowMarkdown(flow: FlowDoc) {
   return `# ${flow.id} · ${flow.title}
 
 ${flowDetail(flow)}
+`
+}
+
+export function buildAllFlowsMarkdown(input: {
+  title: string
+  flows: FlowDoc[]
+}) {
+  if (input.flows.length === 0) {
+    return `# ${input.title} · 全部流程
+
+_还没有流程。_
+`
+  }
+  const body = input.flows
+    .map(
+      (flow) => `## ${flow.id} · ${flow.title}
+
+${flowDetail(flow, 3)}`
+    )
+    .join('\n\n')
+  return `# ${input.title} · 全部流程
+
+> 共 ${input.flows.length} 条流程，按工作台顺序导出；流程图使用 Mermaid。
+
+${body}
 `
 }
 

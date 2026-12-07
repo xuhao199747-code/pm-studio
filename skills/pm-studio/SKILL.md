@@ -19,7 +19,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.1.0`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.1.1`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash

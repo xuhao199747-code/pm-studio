@@ -170,7 +170,7 @@
     badge.className = '__pm-prd-badge'
     badge.setAttribute('data-pm-for', id)
     badge.textContent = 'P'
-    badge.title = '查看对应 PRD'
+    badge.title = '查看对应流程步骤'
     badge.style.cssText = [
       'position:absolute',
       'width:18px',
