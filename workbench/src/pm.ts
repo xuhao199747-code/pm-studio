@@ -3,6 +3,9 @@ export interface FlowNode {
   name: string
   type: string
   anchors?: string[]
+  primaryAnchor?: string
+  entry?: boolean
+  subflow?: string
   position?: { x: number; y: number }
 }
 

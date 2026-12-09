@@ -36,6 +36,12 @@
   var hoverEl = null
   var badgeEls = {}
   var mappedIds = {}
+  var mappedLabels = {}
+  var capCards = {}
+  var activeCapId = ''
+  var capEditing = ''
+  var capHideTimer = 0
+  var capCard = null
   var refreshFrame = 0
 
   function makeLayer(id, z) {
@@ -59,6 +65,12 @@
     }
     var top = document.elementFromPoint(x, y)
     if (!top) return false
+    if (
+      top.closest &&
+      top.closest('#__pm_badge_layer, .__pm-cap-card, .__pm-prd-badge')
+    ) {
+      return false
+    }
     return !(top === el || el.contains(top) || top.contains(el))
   }
 
@@ -189,6 +201,18 @@
       'pointer-events:auto',
       'box-shadow:0 2px 6px rgba(0,0,0,0.35)'
     ].join(';')
+    badge.addEventListener('mouseenter', function () {
+      showCapCard(id)
+    })
+    badge.addEventListener('mouseleave', function () {
+      scheduleHideCapCard()
+    })
+    badge.addEventListener('focus', function () {
+      showCapCard(id)
+    })
+    badge.addEventListener('blur', function () {
+      scheduleHideCapCard()
+    })
     badgeLayer.appendChild(badge)
     badgeEls[id] = badge
     return badge
@@ -196,6 +220,13 @@
 
   function syncBadges() {
     Object.keys(mappedIds).forEach(ensureBadge)
+    Object.keys(badgeEls).forEach(function (id) {
+      var badge = badgeEls[id]
+      if (!badge) return
+      badge.title = mappedLabels[id]
+        ? '悬停看能力卡 · 点击看流程：' + mappedLabels[id]
+        : '悬停看能力卡 · 点击看流程'
+    })
     Object.keys(badgeEls).forEach(function (id) {
       if (mappedIds[id]) return
       var badge = badgeEls[id]
@@ -210,6 +241,7 @@
       var el = locateElement({ kind: 'data-pm-id', value: id })
       if (!el || !el.isConnected) {
         badge.style.display = 'none'
+        if (activeCapId === id) hideCapCard(true)
         return
       }
       var r = el.getBoundingClientRect()
@@ -223,6 +255,7 @@
         blockedByOverlay(el)
       ) {
         badge.style.display = 'none'
+        if (activeCapId === id) hideCapCard(true)
         return
       }
       var size = 18
@@ -230,6 +263,7 @@
       var top = Math.max(r.top - size / 2, 2)
       if (overlayAt(el, left + size / 2, top + size / 2)) {
         badge.style.display = 'none'
+        if (activeCapId === id) hideCapCard(true)
         return
       }
       badge.style.left = Math.max(left, 2) + 'px'
@@ -238,9 +272,215 @@
     })
   }
 
+  function ensureCapCard() {
+    if (capCard) return capCard
+    var card = document.createElement('div')
+    card.className = '__pm-cap-card'
+    card.style.cssText = [
+      'position:fixed',
+      'z-index:2147483647',
+      'display:none',
+      'width:300px',
+      'max-height:min(360px,calc(100vh - 24px))',
+      'overflow:auto',
+      'padding:10px',
+      'border:1px solid #3b4352',
+      'border-radius:9px',
+      'background:#181c24',
+      'color:#e6e8ee',
+      'box-shadow:0 12px 30px rgba(0,0,0,0.45)',
+      'font:11.5px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
+      'pointer-events:auto'
+    ].join(';')
+    card.addEventListener('mouseenter', function () {
+      window.clearTimeout(capHideTimer)
+    })
+    card.addEventListener('mouseleave', scheduleHideCapCard)
+    badgeLayer.appendChild(card)
+    capCard = card
+    return card
+  }
+
+  function textEl(tag, css, text) {
+    var node = document.createElement(tag)
+    if (css) node.style.cssText = css
+    if (text != null) node.textContent = text
+    return node
+  }
+
+  function cardField(card, label, value) {
+    if (!value) return
+    var row = textEl('div', 'display:grid;grid-template-columns:34px 1fr;gap:6px;margin-top:5px')
+    row.appendChild(textEl('span', 'color:#8b93a3', label))
+    row.appendChild(textEl('b', 'font-weight:400;color:#d7dbe4', value))
+    card.appendChild(row)
+  }
+
+  function cardEditor(card, data, id) {
+    var fields = [
+      ['supports', '支持'],
+      ['trigger', '触发'],
+      ['precondition', '前置'],
+      ['feedback', '反馈'],
+      ['exception', '异常'],
+      ['jump', '去向']
+    ]
+    fields.forEach(function (item) {
+      var key = item[0]
+      var value = data.fields[key] ? data.fields[key].value : ''
+      var row = textEl('label', 'display:grid;grid-template-columns:34px 1fr;align-items:start;gap:6px;margin-top:6px')
+      row.appendChild(textEl('span', 'color:#8b93a3;margin-top:4px', item[1]))
+      var input = document.createElement('textarea')
+      input.setAttribute('data-cap-field', key)
+      input.value = value
+      input.rows = key === 'supports' ? 2 : 1
+      input.style.cssText = [
+        'width:100%',
+        'min-height:26px',
+        'padding:4px 6px',
+        'resize:vertical',
+        'border:1px solid #343b48',
+        'border-radius:5px',
+        'background:#11151c',
+        'color:#e6e8ee',
+        'font:inherit',
+        'outline:none'
+      ].join(';')
+      row.appendChild(input)
+      card.appendChild(row)
+    })
+    var actions = textEl('div', 'display:flex;justify-content:flex-end;gap:6px;margin-top:9px')
+    var cancel = textEl('button', 'padding:4px 9px;border:1px solid #3b4352;border-radius:5px;background:#1e232d;color:#c7ccd6;cursor:pointer', '取消')
+    cancel.type = 'button'
+    cancel.addEventListener('click', function () {
+      capEditing = ''
+      renderCapCard(id)
+    })
+    var save = textEl('button', 'padding:4px 9px;border:1px solid #4f8cff;border-radius:5px;background:#2f5fae;color:#fff;cursor:pointer', '保存')
+    save.type = 'button'
+    save.addEventListener('click', function () {
+      var next = {}
+      card.querySelectorAll('[data-cap-field]').forEach(function (input) {
+        next[input.getAttribute('data-cap-field')] = input.value
+      })
+      post({
+        source: 'pm-demo',
+        type: 'pm:cap-save',
+        anchor: id,
+        fields: next
+      })
+      capEditing = ''
+      hideCapCard(true)
+    })
+    actions.appendChild(cancel)
+    actions.appendChild(save)
+    card.appendChild(actions)
+  }
+
+  function renderCapCard(id) {
+    var data = capCards[id]
+    var card = ensureCapCard()
+    if (!data) {
+      card.style.display = 'none'
+      return
+    }
+    card.innerHTML = ''
+    var head = textEl('div', 'display:flex;align-items:flex-start;gap:8px')
+    var text = textEl('div', 'min-width:0;flex:1')
+    text.appendChild(
+      textEl('div', 'font-weight:600;font-size:12.5px;color:#e6e8ee', data.label || id)
+    )
+    text.appendChild(
+      textEl(
+        'div',
+        'margin-top:2px;color:#768091;font:10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere',
+        id + (data.step ? ' · ' + data.step : '')
+      )
+    )
+    head.appendChild(text)
+    var close = textEl('button', 'width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#8b93a3;cursor:pointer;font-size:15px;line-height:18px', '×')
+    close.type = 'button'
+    close.addEventListener('click', function () {
+      hideCapCard(true)
+    })
+    head.appendChild(close)
+    card.appendChild(head)
+
+    if (capEditing === id) {
+      cardEditor(card, data, id)
+      return
+    }
+
+    cardField(card, '支持', data.fields.supports && data.fields.supports.value)
+    cardField(card, '触发', data.fields.trigger && data.fields.trigger.value)
+    cardField(card, '前置', data.fields.precondition && data.fields.precondition.value)
+    cardField(card, '反馈', data.fields.feedback && data.fields.feedback.value)
+    cardField(card, '异常', data.fields.exception && data.fields.exception.value)
+    cardField(card, '去向', data.fields.jump && data.fields.jump.value)
+
+    var footer = textEl('div', 'display:flex;justify-content:flex-end;margin-top:9px')
+    var edit = textEl('button', 'padding:4px 8px;border:1px solid #3b4352;border-radius:5px;background:#1e232d;color:#c7ccd6;cursor:pointer', '编辑')
+    edit.type = 'button'
+    edit.addEventListener('click', function () {
+      capEditing = id
+      renderCapCard(id)
+      positionCapCard()
+    })
+    footer.appendChild(edit)
+    card.appendChild(footer)
+  }
+
+  function positionCapCard() {
+    if (!activeCapId || !capCard || capCard.style.display === 'none') return
+    var badge = badgeEls[activeCapId]
+    if (!badge || badge.style.display === 'none') return
+    var r = badge.getBoundingClientRect()
+    var rect = capCard.getBoundingClientRect()
+    var left = r.left + 22
+    if (left + rect.width > window.innerWidth - 8) {
+      left = r.right - rect.width
+    }
+    left = Math.max(8, Math.min(left, window.innerWidth - rect.width - 8))
+    var top = r.top
+    if (top + rect.height > window.innerHeight - 8) {
+      top = window.innerHeight - rect.height - 8
+    }
+    capCard.style.left = Math.max(8, left) + 'px'
+    capCard.style.top = Math.max(8, Math.min(top, window.innerHeight - rect.height - 8)) + 'px'
+  }
+
+  function showCapCard(id) {
+    if (!capCards[id]) return
+    window.clearTimeout(capHideTimer)
+    activeCapId = id
+    var card = ensureCapCard()
+    card.style.display = 'block'
+    renderCapCard(id)
+    positionCapCard()
+  }
+
+  function scheduleHideCapCard() {
+    window.clearTimeout(capHideTimer)
+    capHideTimer = window.setTimeout(function () {
+      hideCapCard(false)
+    }, 160)
+  }
+
+  function hideCapCard(now) {
+    if (!now) {
+      var card = capCard
+      if (card && card.matches && card.matches(':hover')) return
+    }
+    window.clearTimeout(capHideTimer)
+    activeCapId = ''
+    capEditing = ''
+    if (capCard) capCard.style.display = 'none'
+  }
+
   function selectableOf(target) {
     if (!target || target.nodeType !== 1) return null
     if (target.closest && target.closest('.__pm-prd-badge')) return null
+    if (target.closest && target.closest('.__pm-cap-card')) return null
     var marked = target.closest ? target.closest('[data-pm-id]') : null
     if (marked) return marked
     if (!target.closest) return null
@@ -436,6 +676,7 @@
       refreshFrame = 0
       positionLinks()
       positionBadges()
+      positionCapCard()
       if (!annotate) return
       place(hoverBox, hoverEl)
       place(selectBox, selectedEl)
@@ -490,6 +731,7 @@
         }
         return
       }
+      if (target.closest && target.closest('.__pm-cap-card')) return
       if (!annotate) return
       if (target.id === HOVER_ID || target.id === SELECT_ID) return
       var owner = selectableOf(target)
@@ -540,6 +782,7 @@
           target === hoverBox ||
           target === selectBox ||
           target === badgeLayer ||
+          (target.closest && target.closest('.__pm-cap-card')) ||
           (target.closest && target.closest('.__pm-prd-badge')) ||
           target === linkLayerLow ||
           (linkLayerLow.contains && linkLayerLow.contains(target)) ||
@@ -581,11 +824,21 @@
     }
     if (data.type === 'pm:map') {
       mappedIds = {}
+      mappedLabels = data.labels || {}
+      capCards = data.cards || {}
       ;(data.ids || []).forEach(function (id) {
         mappedIds[id] = true
       })
       syncBadges()
       positionBadges()
+      if (activeCapId) {
+        if (capCards[activeCapId]) {
+          renderCapCard(activeCapId)
+          positionCapCard()
+        } else {
+          hideCapCard(true)
+        }
+      }
       setTimeout(positionBadges, 120)
       setTimeout(positionBadges, 400)
       setTimeout(positionBadges, 1000)

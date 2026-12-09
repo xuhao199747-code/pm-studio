@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import dagre from 'dagre'
 import {
   Background,
-  Controls,
   Handle,
   MarkerType,
   Position,
@@ -14,12 +13,14 @@ import {
   type NodeProps
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { kindLabel } from './FlowEditor'
+import { FlowZoomBar, kindLabel } from './FlowEditor'
 import type { FlowDoc } from './pm'
 
 const NODE_WIDTH = 190
 const NODE_HEIGHT = 68
 const LANE_GAP = 120
+const MIN_ZOOM = 0.12
+const MAX_ZOOM = 1.6
 
 interface OverviewNodeData extends Record<string, unknown> {
   label: string
@@ -27,6 +28,7 @@ interface OverviewNodeData extends Record<string, unknown> {
   flowId: string
   flowTitle?: string
   stepCount?: number
+  subflow?: string
   isLane?: boolean
   dimmed?: boolean
 }
@@ -96,6 +98,7 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
           label: item.node.name,
           kind: item.node.type,
           flowId: flow.id,
+          subflow: item.node.subflow,
           dimmed
         }
       })
@@ -217,23 +220,6 @@ function OverviewView({
         expanded ? 'flow-editor flow-overview expanded' : 'flow-editor flow-overview'
       }
     >
-      <div className="flow-toolbar">
-        <span className="flow-toolbar-tip">
-          全部流程 · 点节点进入对应流程编辑
-        </span>
-        <button
-          className="flow-tool"
-          onClick={() => void fitView({ padding: 0.12, maxZoom: 1.1 })}
-        >
-          适应
-        </button>
-        <button
-          className="flow-tool"
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? '退出全屏' : '全屏'}
-        </button>
-      </div>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -242,20 +228,28 @@ function OverviewView({
           const rawId = node.id.includes('::')
             ? node.id.split('::')[1]
             : undefined
-          onOpenFlow(node.data.flowId as string, rawId)
+          onOpenFlow(
+            (node.data.subflow as string) || (node.data.flowId as string),
+            rawId
+          )
         }}
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
         panOnDrag
         panOnScroll
-        minZoom={0.12}
-        maxZoom={1.6}
+        minZoom={MIN_ZOOM}
+        maxZoom={MAX_ZOOM}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={18} size={1} />
-        <Controls showInteractive={false} />
       </ReactFlow>
+      <FlowZoomBar
+        min={MIN_ZOOM}
+        max={MAX_ZOOM}
+        expanded={expanded}
+        onToggleExpanded={() => setExpanded((value) => !value)}
+      />
     </div>
   )
 }

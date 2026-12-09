@@ -7,16 +7,23 @@ import {
 } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import CapabilityPanel from './CapabilityPanel'
 import FlowEditor from './FlowEditor'
 import FlowOverview from './FlowOverview'
 import {
-  buildAllFlowsMarkdown,
-  buildFlowMarkdown,
   buildBundleMarkdown,
-  buildBundleZip,
-  downloadBlob,
   downloadText
 } from './export'
+import {
+  buildCapabilities,
+  capabilityPayload,
+  parseAnnotations,
+  patchCapability,
+  stripCapabilityBlocks,
+  withAllCapabilityBlocks,
+  type CapabilityAnnotation,
+  type CapabilityFieldKey
+} from './capabilities'
 import {
   type CatalogCategory,
   type CatalogPrd,
@@ -319,13 +326,15 @@ export default function App() {
   const [fullPrd, setFullPrd] = useState('')
   const [flows, setFlows] = useState<FlowDoc[]>([])
   const [activeFlowId, setActiveFlowId] = useState('')
-  const [flowView, setFlowView] = useState<'flow' | 'all'>('flow')
+  const [flowView, setFlowView] = useState<'flow' | 'all'>('all')
   const [pathIds, setPathIds] = useState<string[] | null>(null)
   const [focusedNodeId, setFocusedNodeId] = useState('')
   const [fields, setFields] = useState<FieldDef[]>([])
+  const [annotations, setAnnotations] = useState<CapabilityAnnotation[]>([])
   const [changes, setChanges] = useState('')
   const [selection, setSelection] = useState<Selection | null>(null)
   const [rightTab, setRightTab] = useState<RightTab>('prd')
+  const [prdEditing, setPrdEditing] = useState(false)
   const [rowMenu, setRowMenu] = useState<RowMenu | null>(null)
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [focusStep, setFocusStep] = useState<{
@@ -376,10 +385,10 @@ export default function App() {
   const canvasRef = useRef<HTMLDivElement>(null)
   const prdTimer = useRef<number | undefined>(undefined)
   const flowTimer = useRef<number | undefined>(undefined)
+  const capabilityTimer = useRef<number | undefined>(undefined)
   const statusTimer = useRef<number | undefined>(undefined)
   const focusNext = useRef(false)
   const pickingRef = useRef(false)
-  const [exporting, setExporting] = useState(false)
 
   const selectedCategory = useMemo(
     () =>
@@ -401,9 +410,6 @@ export default function App() {
     () => (activeFunction ? findSection(fullPrd, activeFunction.section) : null),
     [activeFunction, fullPrd]
   )
-  const linkedAnchors = activeFunction?.anchors
-    ? activeFunction.anchors
-    : selectedPrd?.anchors || []
   const activeFlow = useMemo(
     () =>
       flows.find((item) => item.id === activeFlowId) ||
@@ -490,6 +496,50 @@ export default function App() {
     }
     return map
   }, [catalog])
+
+  const prdAnchorMap = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const flow of flows) {
+      const targets = new Set(flow.edges.map((edge) => edge.to))
+      let entries = flow.nodes.filter(
+        (node) => node.entry ?? !targets.has(node.id)
+      )
+      if (!entries.length) entries = flow.nodes.slice(0, 1)
+      for (const node of entries) {
+        const anchors =
+          node.entry && node.anchors?.length
+            ? node.anchors
+            : [node.primaryAnchor || node.anchors?.[0]].filter(
+                (anchor): anchor is string => !!anchor
+              )
+        for (const anchor of anchors) {
+          if (!map[anchor]) {
+            map[anchor] = `${flow.title} · ${node.name}`
+          }
+        }
+      }
+    }
+    return map
+  }, [flows])
+
+  const prdAnchorIds = useMemo(
+    () => Object.keys(prdAnchorMap),
+    [prdAnchorMap]
+  )
+
+  const capabilities = useMemo(
+    () =>
+      buildCapabilities({
+        prd: selectedPrd,
+        flows,
+        fields,
+        prdText: fullPrd,
+        saved: annotations
+      }),
+    [annotations, fields, flows, fullPrd, selectedPrd]
+  )
+
+  const cards = useMemo(() => capabilityPayload(capabilities), [capabilities])
 
   const flash = useCallback((message: string) => {
     setStatus(message)
@@ -793,8 +843,17 @@ export default function App() {
       readText(featurePath(featureId, 'flow.json')).catch(() => ''),
       readText(featurePath(featureId, 'flows.json')).catch(() => ''),
       readText(featurePath(featureId, 'fields.json')).catch(() => ''),
-      readText(featurePath(featureId, 'changes.md')).catch(() => '')
-    ]).then(([metaRaw, prd, flowRaw, flowsRaw, fieldsRaw, changesRaw]) => {
+      readText(featurePath(featureId, 'changes.md')).catch(() => ''),
+      readText(featurePath(featureId, 'annotations.json')).catch(() => '[]')
+    ]).then(([
+      metaRaw,
+      prd,
+      flowRaw,
+      flowsRaw,
+      fieldsRaw,
+      changesRaw,
+      annotationsRaw
+    ]) => {
       if (cancelled) return
       const meta = parseJson<{ name?: string; description?: string }>(
         metaRaw,
@@ -814,6 +873,7 @@ export default function App() {
         return nextFlows[0]?.id || ''
       })
       setFields(parseJson<FieldDef[]>(fieldsRaw, []))
+      setAnnotations(parseAnnotations(annotationsRaw))
       setChanges(changesRaw)
     })
     return () => {
@@ -861,11 +921,33 @@ export default function App() {
     )
   }, [])
 
+  const focusedLinkNode = useMemo(
+    () =>
+      activeFlow.nodes.find(
+        (node) => node.id === (focusStep?.stepId || focusedNodeId)
+      ),
+    [activeFlow.nodes, focusStep?.stepId, focusedNodeId]
+  )
+
+  const linkAnchors = useMemo(
+    () =>
+      focusStep?.anchor
+        ? [focusStep.anchor]
+        : focusedLinkNode?.anchors?.length
+          ? focusedLinkNode.anchors
+          : activeFunction?.anchors || [],
+    [
+      activeFunction?.anchors,
+      focusStep?.anchor,
+      focusedLinkNode
+    ]
+  )
+
   const sendLink = useCallback(
     (focus = false) => {
-      postLink(linkedAnchors, focus)
+      postLink(linkAnchors, focus)
     },
-    [postLink, linkedAnchors]
+    [linkAnchors, postLink]
   )
 
   const sendMap = useCallback(() => {
@@ -875,11 +957,66 @@ export default function App() {
       {
         source: 'pm-workbench',
         type: 'pm:map',
-        ids: Array.from(anchorLinks.keys())
+        ids: prdAnchorIds,
+        labels: prdAnchorMap,
+        cards
       },
       '*'
     )
-  }, [anchorLinks])
+  }, [cards, prdAnchorIds, prdAnchorMap])
+
+  const applyCapabilityChange = useCallback(
+    (
+      anchor: string,
+      nextFields: Partial<Record<CapabilityFieldKey, string>>
+    ) => {
+      if (!selectedPrd) return
+      if (!editable || mode !== 'edit') {
+        flash('评审模式只读，切到编辑再改')
+        return
+      }
+      const nextSaved = patchCapability(annotations, anchor, nextFields)
+      const nextCapabilities = buildCapabilities({
+        prd: selectedPrd,
+        flows,
+        fields,
+        prdText: fullPrd,
+        saved: nextSaved
+      })
+      const nextPrd = withAllCapabilityBlocks(
+        fullPrd,
+        selectedPrd,
+        nextCapabilities
+      )
+      setAnnotations(nextSaved)
+      setFullPrd(nextPrd)
+      window.clearTimeout(capabilityTimer.current)
+      capabilityTimer.current = window.setTimeout(() => {
+        Promise.all([
+          saveText(
+            featurePath(feature, 'annotations.json'),
+            JSON.stringify(nextCapabilities, null, 2)
+          ),
+          saveText(featurePath(feature, 'prd.md'), nextPrd)
+        ])
+          .then(() => flash('能力卡已同步到 PRD'))
+          .catch((err) =>
+            flash('能力卡保存失败：' + (err as Error).message)
+          )
+      }, 350)
+    },
+    [
+      annotations,
+      editable,
+      feature,
+      fields,
+      flash,
+      flows,
+      fullPrd,
+      mode,
+      selectedPrd
+    ]
+  )
 
   const selectPrd = useCallback(
     (categoryId: string, prd: CatalogPrd, keepTab = false) => {
@@ -894,7 +1031,7 @@ export default function App() {
       if (!keepTab && rightTab !== 'flow') setRightTab('prd')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
-      postLink(prd.anchors || [], true)
+      postLink([], false)
       window.setTimeout(() => {
         focusNext.current = false
       }, 900)
@@ -924,12 +1061,16 @@ export default function App() {
           ? functionFlowId(fn, flows)
           : fn.flowId || '')
       if (resolvedFlowId) setActiveFlowId(resolvedFlowId)
+      setFlowView('flow')
       setSelection(next)
       writeHashSelection(next)
       if (!keepTab) setRightTab('prd')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
-      postLink(fn.anchors ? fn.anchors : prd.anchors || [], true)
+      postLink(
+        focus?.anchor ? [focus.anchor] : fn.anchors || prd.anchors || [],
+        true
+      )
       window.setTimeout(() => {
         focusNext.current = false
       }, 900)
@@ -972,20 +1113,38 @@ export default function App() {
         )
         if (fn) targetFlowId = functionFlowId(fn, targetFlows)
       }
+      const stepCandidates = targetFlows.flatMap((flow) => {
+        const incoming = new Set(flow.edges.map((edge) => edge.to))
+        return flow.nodes
+          .filter((node) => node.anchors?.includes(pmId))
+          .map((node) => ({
+            flow,
+            node,
+            entry: Boolean(node.entry) || !incoming.has(node.id)
+          }))
+      })
+      const stepMatch =
+        stepCandidates.find((item) => item.entry) || stepCandidates[0]
       const targetFlow =
-        targetFlows.find((item) => item.id === targetFlowId) || targetFlows[0]
-      const step = targetFlow?.nodes.find((node) =>
-        node.anchors?.includes(pmId)
-      )
+        stepMatch?.flow ||
+        targetFlows.find((item) => item.id === targetFlowId) ||
+        targetFlows[0]
+      const step = stepMatch?.node
+      const stepFn = stepMatch?.flow
+        ? hit.prd.functions?.find(
+            (fn) => functionFlowId(fn, targetFlows) === stepMatch.flow.id
+          )
+        : undefined
+      const functionId = stepFn?.id || hit.functionId
       const focus = { anchor: pmId, stepId: step?.id || '' }
       setFlowView('flow')
       setPathIds(null)
       setFocusedNodeId('')
-      if (hit.functionId) {
+      if (functionId) {
         selectFunction(
           hit.categoryId,
           hit.prd,
-          hit.functionId,
+          functionId,
           true,
           focus,
           targetFlow?.id
@@ -994,6 +1153,7 @@ export default function App() {
         selectPrd(hit.categoryId, hit.prd, true)
         if (targetFlow?.id) setActiveFlowId(targetFlow.id)
         setFocusStep(focus)
+        postLink(step?.anchors || [], true)
       }
       setRightTab(step ? 'flow' : 'prd')
     },
@@ -1003,17 +1163,13 @@ export default function App() {
       feature,
       flash,
       flows,
+      postLink,
       selectFunction,
       selectPrd,
       selectedPrd,
       selection
     ]
   )
-
-  const focusDemo = useCallback(() => {
-    if (!selectedPrd?.demo) return
-    sendLink(true)
-  }, [selectedPrd, sendLink])
 
   const startLinkPick = useCallback(() => {
     if (picking) {
@@ -1089,12 +1245,16 @@ export default function App() {
 
   useEffect(() => {
     if (!selection || !selectedPrd) return
-    postLink(linkedAnchors, focusNext.current)
-  }, [selection, selectedPrd, postLink, linkedAnchors])
+    postLink(linkAnchors, focusNext.current)
+  }, [linkAnchors, selection, selectedPrd, postLink])
 
   useEffect(() => {
     if (selection) writeHashSelection(selection)
   }, [selection])
+
+  useEffect(() => {
+    setPrdEditing(false)
+  }, [mode, selection?.prdId, selection?.functionId])
 
   useEffect(() => {
     const onHashChange = () => {
@@ -1133,6 +1293,12 @@ export default function App() {
         const pmId = String(data.pmId || '')
         if (pmId) void openFromAnchor(pmId)
       }
+      if (data.type === 'pm:cap-save') {
+        const anchor = String(data.anchor || '')
+        if (anchor && data.fields) {
+          applyCapabilityChange(anchor, data.fields)
+        }
+      }
       if (data.type === 'pm:ready') {
         sendMode()
         sendLink()
@@ -1143,6 +1309,7 @@ export default function App() {
     return () => window.removeEventListener('message', onMessage)
   }, [
     anchorLinks,
+    applyCapabilityChange,
     applyLinkPick,
     flash,
     openFromAnchor,
@@ -1202,6 +1369,7 @@ export default function App() {
     setTimeout(() => {
       sendMode()
       sendLink(focusNext.current)
+      sendMap()
       focusNext.current = false
     }, 120)
   }
@@ -1209,12 +1377,22 @@ export default function App() {
   const exportInput = useMemo(
     () => ({
       title: selectedPrd?.title || featureName || feature,
-      prd: fullPrd,
+      prd: withAllCapabilityBlocks(fullPrd, selectedPrd, capabilities),
       flows,
       fields,
       changes
     }),
-    [changes, feature, featureName, fields, flows, fullPrd, selectedPrd?.title]
+    [
+      capabilities,
+      changes,
+      feature,
+      featureName,
+      fields,
+      flows,
+      fullPrd,
+      selectedPrd,
+      selectedPrd?.title
+    ]
   )
 
   const downloadMarkdown = useCallback(() => {
@@ -1228,48 +1406,6 @@ export default function App() {
     )
     flash('已下载 Markdown')
   }, [exportInput, flash])
-
-  const downloadFlowMarkdown = useCallback(() => {
-    const name = `${activeFlow.id}-${activeFlow.title}`
-      .replace(/[\\/:*?"<>|#\s]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-    downloadText(
-      `${name || 'flow'}.md`,
-      buildFlowMarkdown(activeFlow)
-    )
-    flash('已下载本流程 Markdown')
-  }, [activeFlow, flash])
-
-  const downloadAllFlowsMarkdown = useCallback(() => {
-    const name = `${exportInput.title}-全部流程`
-      .replace(/[\\/:*?"<>|#\s]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-    downloadText(
-      `${name || '全部流程'}.md`,
-      buildAllFlowsMarkdown({
-        title: exportInput.title,
-        flows
-      })
-    )
-    flash(`已下载 ${flows.length} 条流程的 Markdown`)
-  }, [exportInput.title, flash, flows])
-
-  const downloadBundle = useCallback(async () => {
-    if (exporting) return
-    setExporting(true)
-    try {
-      const blob = await buildBundleZip(exportInput)
-      const name = exportInput.title
-        .replace(/[\\/:*?"<>|#\s]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-      downloadBlob(`${name || 'PRD'}-交付包.zip`, blob)
-      flash('已下载交付包')
-    } catch (err) {
-      flash('下载失败：' + (err as Error).message)
-    } finally {
-      setExporting(false)
-    }
-  }, [exportInput, exporting, flash])
 
   const closeReview = () => {
     if (EMBED && window.parent !== window) {
@@ -1337,14 +1473,6 @@ export default function App() {
               title="PRD、流程图、字段和变更合并成一个 Markdown"
             >
               下载 Markdown
-            </button>
-            <button
-              className="seg-btn"
-              onClick={downloadBundle}
-              disabled={exporting}
-              title="打包成一个文件夹，包含 Markdown、流程图和结构化数据"
-            >
-              {exporting ? '打包中…' : '下载交付包'}
             </button>
           </div>
           <button className="close-review" onClick={closeReview}>
@@ -1584,25 +1712,6 @@ export default function App() {
               })}
             </div>
           ))}
-          <div className="left-foot">
-            <div className="muted">
-              {catalog.reduce(
-                (total, category) => total + category.prds.length,
-                0
-              )}{' '}
-              份 PRD · 已关联{' '}
-              {catalog.reduce(
-                (total, category) =>
-                  total + category.prds.filter((prd) => !!prd.demo).length,
-                0
-              )}
-            </div>
-            <div className="left-hint">
-              {mode === 'edit'
-                ? '编辑中：PRD 可改，Demo 可正常操作'
-                : '评审中：内容只读，Demo 可正常操作'}
-            </div>
-          </div>
         </aside>
 
         <main className="canvas-scroll" ref={canvasRef}>
@@ -1628,7 +1737,6 @@ export default function App() {
         <aside className="right">
           {flows.length > 1 && (
             <div className="flow-switch">
-              <span className="flow-switch-label">当前流程</span>
               <div className="flow-switch-tabs">
                 <button
                   className={
@@ -1641,6 +1749,7 @@ export default function App() {
                     setFocusStep(null)
                     setPathIds(null)
                     setFocusedNodeId('')
+                    postLink([], false)
                   }}
                   title={`${flows.length} 条流程串在一起看`}
                 >
@@ -1660,6 +1769,7 @@ export default function App() {
                       setFocusStep(null)
                       setPathIds(null)
                       setFocusedNodeId('')
+                      postLink([], false)
                       if (
                         activeFunction &&
                         functionFlowId(activeFunction, flows) !== item.id
@@ -1700,75 +1810,44 @@ export default function App() {
           </div>
           <div className="right-body">
             {rightTab === 'prd' && (
-              <div className="pane">
-                <div className="crumb">
-                  <span className="crumb-muted">
-                    {selectedCategory?.title || 'PRD'}
-                  </span>
-                  <span className="crumb-sep">/</span>
-                  <span className="crumb-strong">
-                    {selectedPrd?.title || featureName || '未选择'}
-                  </span>
-                  {activeFunction && (
-                    <>
-                      <span className="crumb-sep">/</span>
-                      <span className="crumb-strong">
-                        {activeFunction.title}
-                      </span>
-                    </>
+              <div className="pane prd-pane">
+                {((mode === 'edit' && editable) ||
+                  (activeFunction && selectedPrd) ||
+                  (selectedPrd && !selectedPrd.demo && mode === 'edit')) && (
+                <div className="pane-actions">
+                  {mode === 'edit' && editable && (
+                    <button
+                      className={prdEditing ? 'link-chip active' : 'link-chip'}
+                      onClick={() => setPrdEditing((value) => !value)}
+                    >
+                      {prdEditing ? '完成' : '编辑正文'}
+                    </button>
                   )}
-                  <div className="crumb-actions">
-                    {activeFunction && selectedPrd && (
-                      <button
-                        className="link-chip"
-                        onClick={() =>
-                          selectPrd(
-                            selection?.categoryId || '',
-                            selectedPrd,
-                            true
-                          )
-                        }
-                      >
-                        整份 PRD
-                      </button>
-                    )}
-                    {selectedPrd &&
-                      (selectedPrd.demo ? (
-                        <button className="link-chip on" onClick={focusDemo}>
-                          已关联原型
-                        </button>
-                      ) : mode === 'edit' ? (
-                        <button
-                          className={
-                            picking ? 'link-chip picking' : 'link-chip'
-                          }
-                          onClick={startLinkPick}
-                        >
-                          {picking ? '点 Demo 元素…（取消）' : '关联当前页面'}
-                        </button>
-                      ) : (
-                        <span className="muted mini">未关联原型</span>
-                      ))}
-                  </div>
+                  {activeFunction && selectedPrd && (
+                    <button
+                      className="link-chip"
+                      onClick={() =>
+                        selectPrd(
+                          selection?.categoryId || '',
+                          selectedPrd,
+                          true
+                        )
+                      }
+                    >
+                      整份 PRD
+                    </button>
+                  )}
+                  {selectedPrd && !selectedPrd.demo && mode === 'edit' && (
+                    <button
+                      className={picking ? 'link-chip picking' : 'link-chip'}
+                      onClick={startLinkPick}
+                    >
+                      {picking ? '点 Demo 元素…（取消）' : '关联当前页面'}
+                    </button>
+                  )}
                 </div>
-                <div className="pane-head">
-                  <span>
-                    {activeFunction ? '功能说明' : 'PRD 正文'}
-                    {activeFunction &&
-                      (activeSection ? (
-                        <span className="sec-name">
-                          {' '}
-                          · {activeSection.title}
-                        </span>
-                      ) : (
-                        <span className="sec-name"> · 未找到章节，显示整份</span>
-                      ))}
-                  </span>
-                  <span className="muted mini">
-                    {mode === 'edit' ? '编辑中 · 停手 500ms 自动保存' : '评审中 · 只读'}
-                  </span>
-                </div>
-                {mode === 'edit' && editable ? (
+                )}
+                {mode === 'edit' && editable && prdEditing ? (
                   <textarea
                     className="prd-editor"
                     value={
@@ -1783,74 +1862,70 @@ export default function App() {
                   <div className="markdown-body">
                     {activeFunction && activeSection ? (
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {activeSection.content}
+                        {stripCapabilityBlocks(activeSection.content)}
                       </ReactMarkdown>
                     ) : (
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {fullPrd || '这份 PRD 还没有内容'}
+                        {stripCapabilityBlocks(
+                          fullPrd || '这份 PRD 还没有内容'
+                        )}
                       </ReactMarkdown>
                     )}
                   </div>
+                )}
+                {!prdEditing && selectedPrd && (
+                  <CapabilityPanel
+                    capabilities={capabilities}
+                    anchors={
+                      activeFunction?.anchors || selectedPrd.anchors || []
+                    }
+                    editable={mode === 'edit' && editable}
+                    open={Boolean(activeFunction)}
+                    onChange={applyCapabilityChange}
+                  />
                 )}
               </div>
             )}
 
             {rightTab === 'flow' && (
               <div className="pane flow-pane">
-                <div className="pane-head">
-                  <span>
-                    {flowView === 'all'
-                      ? `全部流程 · ${flows.length} 条`
-                      : `流程图 · ${activeFlow.title}`}
-                    {mode === 'edit' && editable && (
-                      <span className="sec-name"> · 编辑中 · 自动保存</span>
-                    )}
-                  </span>
-                  <button
-                    className="flow-download"
-                    onClick={
-                      flowView === 'all'
-                        ? downloadAllFlowsMarkdown
-                        : downloadFlowMarkdown
-                    }
-                    title={
-                      flowView === 'all'
-                        ? '把所有流程导出成一个 Markdown（含 Mermaid 流程图）'
-                        : '把当前流程导出成 Markdown（含 Mermaid 流程图）'
-                    }
-                  >
-                    {flowView === 'all' ? '下载全部流程 .md' : '下载流程 .md'}
-                  </button>
-                </div>
                 {flowView === 'all' ? (
                   <>
-                    <div className="flow-tip">
-                      {selectedPrd?.title || featureName} 的 {flows.length}{' '}
-                      条流程串在一起；点节点进入对应流程并高亮这一步。
-                    </div>
                     <FlowOverview
                       flows={flows}
                       activeFlowId={activeFlow.id}
                       onOpenFlow={(flowId, nodeId) => {
+                        const targetFlow = flows.find(
+                          (item) => item.id === flowId
+                        )
+                        const sourceNode = flows
+                          .flatMap((item) => item.nodes)
+                          .find((item) => item.id === nodeId)
+                        const targetNode =
+                          targetFlow?.nodes.find(
+                            (item) => item.id === nodeId
+                          ) ||
+                          (sourceNode?.anchors?.length
+                            ? targetFlow?.nodes.find((item) =>
+                                item.anchors?.some((anchor) =>
+                                  sourceNode.anchors?.includes(anchor)
+                                )
+                              )
+                            : undefined)
+                        const focusId = targetNode?.id || nodeId || ''
+                        postLink(targetNode?.anchors || [], true)
                         setFlowView('flow')
                         setActiveFlowId(flowId)
                         setPathIds(null)
-                        setFocusedNodeId(nodeId || '')
+                        setFocusedNodeId(focusId)
                         setFocusStep(
-                          nodeId ? { anchor: '', stepId: nodeId } : null
+                          focusId ? { anchor: '', stepId: focusId } : null
                         )
                       }}
                     />
                   </>
                 ) : (
                   <>
-                    <div className="flow-tip">
-                      {activeFunction
-                        ? `当前功能：${activeFunction.title}；橙框是它经过的步骤，点节点会高亮这一整串流程`
-                        : selectedPrd
-                          ? `当前 PRD：${selectedPrd.title}；点节点会高亮这一整串流程`
-                          : '点左侧 PRD 后，这里会高亮对应步骤'}
-                    </div>
                     <FlowEditor
                       flow={activeFlow}
                       editable={mode === 'edit' && editable}
@@ -1868,20 +1943,21 @@ export default function App() {
                         } else if (linked) {
                           selectPrd(linked.categoryId, linked.prd, true)
                         }
+                        const node = activeFlow.nodes.find(
+                          (item) => item.id === id
+                        )
+                        setFocusStep(null)
+                        postLink(node?.anchors || [], true)
                         setFlowView('flow')
                         setPathIds(chain)
                         setFocusedNodeId(id)
                       }}
                       onPaneClick={() => {
+                        postLink([], false)
                         setPathIds(null)
                         setFocusedNodeId('')
                       }}
                     />
-                    <div className="flow-tip">
-                      {mode === 'edit' && editable
-                        ? '拖动节点改位置 · 双击文字改 · 从圆点拖到空白处直接生成下一步 · Delete 删选中'
-                        : '评审模式：可缩放、拖动查看，不能改内容'}
-                    </div>
                   </>
                 )}
               </div>
@@ -1889,7 +1965,6 @@ export default function App() {
 
             {rightTab === 'fields' && (
               <div className="pane">
-                <div className="pane-head">字段字典</div>
                 <table className="table">
                   <thead>
                     <tr>
@@ -1917,7 +1992,6 @@ export default function App() {
 
             {rightTab === 'changes' && (
               <div className="pane">
-                <div className="pane-head">本次变更</div>
                 <pre className="code changes">{changes}</pre>
               </div>
             )}

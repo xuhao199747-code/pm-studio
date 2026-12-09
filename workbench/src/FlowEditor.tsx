@@ -4,11 +4,9 @@ import {
   Background,
   BaseEdge,
   ConnectionMode,
-  Controls,
   EdgeLabelRenderer,
   Handle,
   MarkerType,
-  MiniMap,
   Position,
   ReactFlow,
   ReactFlowProvider,
@@ -17,6 +15,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useViewport,
   type Connection,
   type Edge,
   type EdgeProps,
@@ -37,6 +36,7 @@ interface FlowNodeData extends Record<string, unknown> {
   focused?: boolean
   onLabelChange: (id: string, value: string) => void
   onKindChange: (id: string, value: string) => void
+  onDelete?: (id: string) => void
 }
 
 type FlowNodeType = Node<FlowNodeData, 'flowNode'>
@@ -49,10 +49,11 @@ interface FlowEdgeData extends Record<string, unknown> {
 }
 
 type FlowEdgeType = Edge<FlowEdgeData, 'flowEdge'>
-type FlowInteraction = 'pan' | 'select'
 
 const NODE_WIDTH = 190
 const NODE_HEIGHT = 68
+const MIN_ZOOM = 0.15
+const MAX_ZOOM = 2
 
 const NODE_KINDS = [
   ['page', '页面'],
@@ -124,6 +125,78 @@ function connectedChain(edges: FlowEdgeType[], start: string) {
   return Array.from(seen)
 }
 
+export function FlowZoomBar({
+  min = MIN_ZOOM,
+  max = MAX_ZOOM,
+  expanded,
+  onToggleExpanded
+}: {
+  min?: number
+  max?: number
+  expanded: boolean
+  onToggleExpanded: () => void
+}) {
+  const { zoomIn, zoomOut, zoomTo } = useReactFlow()
+  const { zoom } = useViewport()
+  const percent = Math.round(zoom * 100)
+
+  return (
+    <div
+      className="flow-zoom-bar"
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        className="flow-zoom-btn"
+        onClick={() => void zoomOut({ duration: 120 })}
+        aria-label="缩小"
+        title="缩小"
+      >
+        −
+      </button>
+      <div className="flow-zoom-slider">
+        <input
+          type="range"
+          min={Math.round(min * 100)}
+          max={Math.round(max * 100)}
+          step={1}
+          value={percent}
+          onChange={(event) =>
+            void zoomTo(Number(event.target.value) / 100)
+          }
+          aria-label="缩放比例"
+          title="按住左右拖动缩放"
+        />
+        <span className="flow-zoom-value">{percent}%</span>
+      </div>
+      <button
+        type="button"
+        className="flow-zoom-btn"
+        onClick={() => void zoomIn({ duration: 120 })}
+        aria-label="放大"
+        title="放大"
+      >
+        +
+      </button>
+      <button
+        type="button"
+        className="flow-zoom-btn flow-zoom-expand"
+        onClick={onToggleExpanded}
+        aria-label={expanded ? '退出全屏' : '全屏'}
+        title={expanded ? '退出全屏' : '全屏'}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          {expanded ? (
+            <path d="M6 2v4H2M10 2v4h4M14 10h-4v4M6 14v-4H2" />
+          ) : (
+            <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
+          )}
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNodeType>) {
   const [editing, setEditing] = useState(false)
 
@@ -142,13 +215,31 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNodeType>) {
         .filter(Boolean)
         .join(' ')}
     >
+      {data.editable && selected && (
+        <button
+          type="button"
+          className="nodrag nopan flow-node-delete"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            data.onDelete?.(id)
+          }}
+          aria-label="删除步骤"
+          title="删除步骤"
+        >
+          −
+        </button>
+      )}
       {HANDLES.map((handle) => (
         <Handle
           key={handle.id}
           id={handle.id}
           type="source"
           position={handle.position}
-          className={`flow-handle flow-handle-${handle.id}`}
+          isConnectable={Boolean(data.editable)}
+          className={`flow-handle flow-handle-${handle.id}${
+            data.editable ? '' : ' flow-handle-readonly'
+          }`}
         />
       ))}
       {editing ? (
@@ -304,7 +395,6 @@ function InnerFlowEditor({
   flowRef.current = flow
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNodeType>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdgeType>([])
-  const [interaction, setInteraction] = useState<FlowInteraction>('pan')
   const [expanded, setExpanded] = useState(false)
   const { fitView, getNodes, getEdges, screenToFlowPosition } = useReactFlow()
 
@@ -441,6 +531,20 @@ function InnerFlowEditor({
     [edges, emit, nodes, setEdges]
   )
 
+  const removeNode = useCallback(
+    (id: string) => {
+      if (!editable) return
+      const nextNodes = nodes.filter((node) => node.id !== id)
+      const nextEdges = edges.filter(
+        (edge) => edge.source !== id && edge.target !== id
+      )
+      setNodes(nextNodes)
+      setEdges(nextEdges)
+      emit(nextNodes, nextEdges)
+    },
+    [editable, edges, emit, nodes, setEdges, setNodes]
+  )
+
   const nodeTypes = useMemo(
     () => ({
       flowNode: (props: NodeProps<FlowNodeType>) => (
@@ -467,10 +571,19 @@ function InnerFlowEditor({
           highlight: Boolean(highlightIds?.includes(node.id)),
           focused: node.id === focusedId,
           onLabelChange: updateLabel,
-          onKindChange: updateKind
+          onKindChange: updateKind,
+          onDelete: removeNode
         }
       })),
-    [editable, focusedId, highlightIds, nodes, updateKind, updateLabel]
+    [
+      editable,
+      focusedId,
+      highlightIds,
+      nodes,
+      removeNode,
+      updateKind,
+      updateLabel
+    ]
   )
 
   const renderedEdges = useMemo(
@@ -624,162 +737,8 @@ function InnerFlowEditor({
     [editable, edges, emit, nodes, setEdges]
   )
 
-  const addStep = useCallback(
-    (mode: 'auto' | 'next' | 'branch' = 'next') => {
-      if (!editable) return
-      const branch = mode === 'branch'
-      const selected =
-        mode === 'auto' || mode === 'next' || branch
-          ? nodes.find((node) => node.selected)
-          : undefined
-      const id = `n${Date.now().toString(36)}`
-      const newNode: FlowNodeType = {
-        id,
-        type: 'flowNode',
-        position: selected
-          ? {
-              x: selected.position.x + (branch ? 250 : 0),
-              y: selected.position.y + (branch ? 30 : 130)
-            }
-          : { x: 80, y: 80 + nodes.length * 96 },
-        data: {
-          label: branch ? '分支步骤' : '新步骤',
-          kind: 'action',
-          editable: true,
-          onLabelChange: updateLabel,
-          onKindChange: updateKind
-        }
-      }
-      const nextNodes = [...nodes, newNode]
-      let nextEdges = edges
-      if (selected) {
-        const newEdge: FlowEdgeType = {
-          id: `${selected.id}-${id}-${Date.now()}`,
-          type: 'flowEdge',
-          source: selected.id,
-          target: id,
-          sourceHandle: branch ? 'right' : 'bottom',
-          targetHandle: branch ? 'left' : 'top',
-          label: branch ? '分支' : '',
-          data: {
-            label: branch ? '分支' : '',
-            editable: true,
-            onLabelChange: updateEdgeLabel
-          },
-          markerEnd: { type: MarkerType.ArrowClosed }
-        }
-        nextEdges = [...edges, newEdge]
-      }
-      setNodes(nextNodes)
-      setEdges(nextEdges)
-      emit(nextNodes, nextEdges)
-      window.setTimeout(() => void fitView({ padding: 0.18 }), 30)
-    },
-    [
-      editable,
-      edges,
-      emit,
-      fitView,
-      nodes,
-      setEdges,
-      setNodes,
-      updateEdgeLabel,
-      updateKind,
-      updateLabel
-    ]
-  )
-
-  const removeSelected = useCallback(() => {
-    if (!editable) return
-    const selectedNodes = new Set(
-      nodes.filter((node) => node.selected).map((node) => node.id)
-    )
-    const selectedEdges = new Set(
-      edges.filter((edge) => edge.selected).map((edge) => edge.id)
-    )
-    if (selectedNodes.size === 0 && selectedEdges.size === 0) return
-    const nextNodes = nodes.filter((node) => !selectedNodes.has(node.id))
-    const nextEdges = edges.filter(
-      (edge) =>
-        !selectedEdges.has(edge.id) &&
-        !selectedNodes.has(edge.source) &&
-        !selectedNodes.has(edge.target)
-    )
-    setNodes(nextNodes)
-    setEdges(nextEdges)
-    emit(nextNodes, nextEdges)
-  }, [editable, edges, emit, nodes, setEdges, setNodes])
-
-  const autoLayout = useCallback(() => {
-    if (!editable) return
-    const next = layout(nodes, edges)
-    setNodes(next)
-    emit(next, edges)
-    window.setTimeout(() => void fitView({ padding: 0.18 }), 30)
-  }, [editable, edges, emit, fitView, nodes, setNodes])
-
   return (
     <div className={expanded ? 'flow-editor expanded' : 'flow-editor'}>
-      <div className="flow-toolbar">
-        {editable && (
-          <>
-            <button
-              className="flow-tool"
-              onClick={() => addStep('auto')}
-              title="没选中节点时新建一个起点；选中节点时直接接在它后面"
-            >
-              加节点
-            </button>
-            <button
-              className="flow-tool"
-              onClick={() => addStep('next')}
-              disabled={!nodes.some((node) => node.selected)}
-            >
-              加下一步
-            </button>
-            <button
-              className="flow-tool"
-              onClick={() => addStep('branch')}
-              disabled={!nodes.some((node) => node.selected)}
-            >
-              加分支
-            </button>
-            <button className="flow-tool" onClick={removeSelected}>
-              删除选中
-            </button>
-            <button className="flow-tool" onClick={autoLayout}>
-              自动排版
-            </button>
-          </>
-        )}
-        <span className="flow-toolbar-sep" />
-        <button
-          className={interaction === 'pan' ? 'flow-tool active' : 'flow-tool'}
-          onClick={() => setInteraction('pan')}
-        >
-          拖动画布
-        </button>
-        <button
-          className={
-            interaction === 'select' ? 'flow-tool active' : 'flow-tool'
-          }
-          onClick={() => setInteraction('select')}
-        >
-          框选
-        </button>
-        <button
-          className="flow-tool"
-          onClick={() => void fitView({ padding: 0.18 })}
-        >
-          适应
-        </button>
-        <button
-          className="flow-tool"
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? '退出全屏' : '全屏'}
-        </button>
-      </div>
       <ReactFlow
         nodes={renderedNodes}
         edges={renderedEdges}
@@ -817,8 +776,8 @@ function InnerFlowEditor({
         }}
         fitView
         fitViewOptions={{ padding: 0.18, maxZoom: 1.25 }}
-        minZoom={0.15}
-        maxZoom={2}
+        minZoom={MIN_ZOOM}
+        maxZoom={MAX_ZOOM}
         proOptions={{ hideAttribution: true }}
         nodesDraggable={editable}
         nodesConnectable={editable}
@@ -826,17 +785,18 @@ function InnerFlowEditor({
         elementsSelectable
         connectionMode={ConnectionMode.Loose}
         connectionRadius={26}
-        panOnDrag={interaction === 'pan' ? true : [1, 2]}
+        panOnDrag
         panOnScroll
-        selectionOnDrag={interaction === 'select'}
+        selectionKeyCode={['Meta', 'Control']}
+        multiSelectionKeyCode={['Meta', 'Control']}
         deleteKeyCode={editable ? ['Backspace', 'Delete'] : null}
       >
         <Background gap={18} size={1} />
-        <Controls showInteractive={false} />
-        {nodes.length > 1 && (
-          <MiniMap pannable zoomable style={{ width: 120, height: 80 }} />
-        )}
       </ReactFlow>
+      <FlowZoomBar
+        expanded={expanded}
+        onToggleExpanded={() => setExpanded((value) => !value)}
+      />
     </div>
   )
 }

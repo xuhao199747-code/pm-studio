@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "PRD 七章骨架",
+  "title": "PRD 八章骨架",
   "type": "object",
   "required": [
     "meta",
@@ -9,6 +9,7 @@
     "research",
     "overview",
     "summary",
+    "totalFlowId",
     "flows",
     "traceability",
     "usersAndScenarios",
@@ -90,6 +91,11 @@
       }
     },
     "summary": { "type": "string" },
+    "totalFlowId": {
+      "type": "string",
+      "pattern": "^FLOW-[0-9]{3}$",
+      "description": "L1 总流程 ID，通常是 FLOW-000；一份 PRD 只能有一个"
+    },
     "flows": {
       "type": "array",
       "minItems": 1,
@@ -102,6 +108,11 @@
             "type": "string",
             "pattern": "^FLOW-[0-9]{3}$",
             "description": "流程唯一 ID，例如 FLOW-001"
+          },
+          "level": {
+            "type": "string",
+            "enum": ["L1", "L2"],
+            "description": "L1 总流程或 L2 子流程"
           },
           "title": { "type": "string" },
           "feature": {

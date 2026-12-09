@@ -1,41 +1,162 @@
 {
   "flows": [
     {
+      "id": "FLOW-000",
+      "title": "总流程",
+      "feature": "main",
+      "nodes": [
+        {
+          "id": "m1",
+          "name": "进入工单中心",
+          "type": "page",
+          "entry": true,
+          "anchors": ["ticket-page-title"]
+        },
+        {
+          "id": "m2",
+          "name": "新建或打开工单",
+          "type": "action",
+          "anchors": ["btn-new-ticket", "ticket-row-TK-20261205-0001"],
+          "subflow": "FLOW-003"
+        },
+        {
+          "id": "m3",
+          "name": "受理并指派",
+          "type": "action",
+          "anchors": ["action-accept"],
+          "subflow": "FLOW-005"
+        },
+        {
+          "id": "m4",
+          "name": "填写处理说明并解决",
+          "type": "action",
+          "anchors": ["detail-note", "action-resolve"],
+          "subflow": "FLOW-005"
+        },
+        {
+          "id": "m5",
+          "name": "提交人确认或打回",
+          "type": "action",
+          "anchors": ["action-close", "action-reject"],
+          "subflow": "FLOW-005"
+        },
+        {
+          "id": "m6",
+          "name": "关闭或 7 天内重开",
+          "type": "action",
+          "anchors": ["action-reopen"],
+          "subflow": "FLOW-005"
+        }
+      ],
+      "edges": [
+        { "from": "m1", "to": "m2", "label": "进入" },
+        { "from": "m2", "to": "m3", "label": "受理" },
+        { "from": "m3", "to": "m4", "label": "处理" },
+        { "from": "m4", "to": "m5", "label": "待确认" },
+        { "from": "m5", "to": "m6", "label": "关闭" }
+      ]
+    },
+    {
       "id": "FLOW-001",
-      "title": "工单列表",
+      "title": "搜索工单",
       "feature": "list",
       "nodes": [
         {
-          "id": "s1",
-          "name": "进入工单列表",
-          "type": "page",
-          "anchors": [
-            "ticket-page-title",
-            "ticket-search",
-            "filter-status",
-            "filter-priority",
-            "ticket-table"
-          ]
+          "id": "q1",
+          "name": "输入关键词",
+          "type": "action",
+          "entry": true,
+          "primaryAnchor": "ticket-search",
+          "anchors": ["ticket-search"]
+        },
+        { "id": "q2", "name": "300ms 防抖", "type": "rule" },
+        { "id": "q3", "name": "过滤列表", "type": "system" },
+        {
+          "id": "q4",
+          "name": "显示结果或空态",
+          "type": "feedback",
+          "anchors": ["ticket-table"]
         }
       ],
-      "edges": []
+      "edges": [
+        { "from": "q1", "to": "q2", "label": "输入" },
+        { "from": "q2", "to": "q3", "label": "触发" },
+        { "from": "q3", "to": "q4", "label": "有 / 无结果" }
+      ]
     },
     {
       "id": "FLOW-002",
+      "title": "筛选工单",
+      "feature": "list",
+      "nodes": [
+        {
+          "id": "f1",
+          "name": "选择状态或优先级",
+          "type": "action",
+          "entry": true,
+          "primaryAnchor": "filter-status",
+          "anchors": ["filter-status", "filter-priority"]
+        },
+        { "id": "f2", "name": "组合过滤", "type": "system" },
+        {
+          "id": "f3",
+          "name": "刷新列表",
+          "type": "feedback",
+          "anchors": ["ticket-table"]
+        }
+      ],
+      "edges": [
+        { "from": "f1", "to": "f2", "label": "选择" },
+        { "from": "f2", "to": "f3", "label": "过滤完成" }
+      ]
+    },
+    {
+      "id": "FLOW-003",
+      "title": "打开工单详情",
+      "feature": "list",
+      "nodes": [
+        {
+          "id": "r1",
+          "name": "点击工单行",
+          "type": "action",
+          "entry": true,
+          "primaryAnchor": "ticket-row-TK-20261205-0001",
+          "anchors": [
+            "ticket-row-TK-20261205-0001",
+            "ticket-row-TK-20261205-0002",
+            "ticket-row-TK-20261205-0003",
+            "ticket-row-TK-20261204-0007"
+          ]
+        },
+        { "id": "r2", "name": "校验查看权限", "type": "rule" },
+        {
+          "id": "r3",
+          "name": "打开详情抽屉",
+          "type": "page",
+          "anchors": ["ticket-detail", "detail-status"]
+        }
+      ],
+      "edges": [
+        { "from": "r1", "to": "r2", "label": "点击" },
+        { "from": "r2", "to": "r3", "label": "有权限" }
+      ]
+    },
+    {
+      "id": "FLOW-004",
       "title": "新建工单",
       "feature": "create",
       "nodes": [
         {
-          "id": "s2",
+          "id": "c1",
           "name": "点击新建工单",
           "type": "action",
-          "anchors": [
-            "btn-new-ticket"
-          ]
+          "entry": true,
+          "primaryAnchor": "btn-new-ticket",
+          "anchors": ["btn-new-ticket"]
         },
         {
-          "id": "s3",
-          "name": "填写并提交",
+          "id": "c2",
+          "name": "填写表单",
           "type": "action",
           "anchors": [
             "modal-new-ticket",
@@ -43,166 +164,74 @@
             "field-desc",
             "field-type",
             "field-priority",
+            "btn-cancel-ticket",
             "btn-submit-ticket"
           ]
         },
+        { "id": "c3", "name": "校验必填与重复", "type": "rule" },
+        { "id": "c4", "name": "生成编号，状态=待受理", "type": "system" },
         {
-          "id": "s4",
-          "name": "校验必填与重复",
-          "type": "rule"
-        },
-        {
-          "id": "s5",
-          "name": "生成编号，状态=待受理",
-          "type": "system"
-        },
-        {
-          "id": "s6",
-          "name": "列表显示新工单",
-          "type": "feedback"
+          "id": "c5",
+          "name": "列表置顶并高亮",
+          "type": "feedback",
+          "anchors": ["ticket-table"]
         }
       ],
       "edges": [
-        {
-          "from": "s2",
-          "to": "s3",
-          "label": "填写表单"
-        },
-        {
-          "from": "s3",
-          "to": "s4",
-          "label": "提交"
-        },
-        {
-          "from": "s4",
-          "to": "s3",
-          "label": "校验失败"
-        },
-        {
-          "from": "s4",
-          "to": "s5",
-          "label": "通过"
-        },
-        {
-          "from": "s5",
-          "to": "s6",
-          "label": "创建成功"
-        }
+        { "from": "c1", "to": "c2", "label": "打开弹窗" },
+        { "from": "c2", "to": "c3", "label": "提交" },
+        { "from": "c3", "to": "c2", "label": "校验失败" },
+        { "from": "c3", "to": "c4", "label": "通过" },
+        { "from": "c4", "to": "c5", "label": "创建成功" }
       ]
     },
     {
-      "id": "FLOW-003",
-      "title": "工单状态流转",
+      "id": "FLOW-005",
+      "title": "受理与状态流转",
       "feature": "detail",
       "nodes": [
         {
-          "id": "s7",
-          "name": "处理人受理并指派",
+          "id": "d1",
+          "name": "受理并指派",
           "type": "action",
-          "anchors": [
-            "ticket-detail",
-            "detail-actions",
-            "action-accept"
-          ]
+          "entry": true,
+          "primaryAnchor": "action-accept",
+          "anchors": ["ticket-detail", "detail-actions", "action-accept"]
         },
         {
-          "id": "s8",
+          "id": "d2",
           "name": "状态=处理中",
           "type": "system",
-          "anchors": [
-            "detail-status"
-          ]
+          "anchors": ["detail-status"]
         },
         {
-          "id": "s9",
+          "id": "d3",
           "name": "填写处理说明并解决",
           "type": "action",
-          "anchors": [
-            "detail-note",
-            "action-resolve"
-          ]
+          "anchors": ["detail-note", "action-resolve"]
         },
+        { "id": "d4", "name": "状态=待确认", "type": "system" },
         {
-          "id": "s10",
-          "name": "状态=待确认",
-          "type": "system"
-        },
-        {
-          "id": "s11",
-          "name": "提交人确认关闭",
+          "id": "d5",
+          "name": "确认关闭或打回",
           "type": "action",
-          "anchors": [
-            "action-close"
-          ]
+          "anchors": ["action-close", "action-reject"]
         },
         {
-          "id": "s12",
-          "name": "状态=已关闭",
-          "type": "system"
-        },
-        {
-          "id": "s13",
-          "name": "提交人打回",
+          "id": "d6",
+          "name": "已关闭 / 7 天内重开",
           "type": "action",
-          "anchors": [
-            "action-reject"
-          ]
-        },
-        {
-          "id": "s14",
-          "name": "7 天内重新打开",
-          "type": "action",
-          "anchors": [
-            "action-reopen"
-          ]
+          "anchors": ["action-reopen"]
         }
       ],
       "edges": [
-        {
-          "from": "s7",
-          "to": "s8",
-          "label": "受理成功"
-        },
-        {
-          "from": "s8",
-          "to": "s9",
-          "label": "处理"
-        },
-        {
-          "from": "s9",
-          "to": "s10",
-          "label": "解决"
-        },
-        {
-          "from": "s10",
-          "to": "s11",
-          "label": "确认"
-        },
-        {
-          "from": "s10",
-          "to": "s13",
-          "label": "打回"
-        },
-        {
-          "from": "s13",
-          "to": "s8",
-          "label": "重新处理"
-        },
-        {
-          "from": "s11",
-          "to": "s12",
-          "label": "关闭"
-        },
-        {
-          "from": "s12",
-          "to": "s14",
-          "label": "7 天内"
-        },
-        {
-          "from": "s14",
-          "to": "s8",
-          "label": "恢复处理"
-        }
+        { "from": "d1", "to": "d2", "label": "受理成功" },
+        { "from": "d2", "to": "d3", "label": "处理" },
+        { "from": "d3", "to": "d4", "label": "解决" },
+        { "from": "d4", "to": "d5", "label": "确认 / 打回" },
+        { "from": "d5", "to": "d3", "label": "打回" },
+        { "from": "d5", "to": "d6", "label": "关闭" },
+        { "from": "d6", "to": "d3", "label": "7 天内重开" }
       ]
     }
   ]
