@@ -286,7 +286,9 @@
       'padding:10px',
       'border:1px solid #3b4352',
       'border-radius:9px',
-      'background:#181c24',
+      'background:rgba(24,28,36,0.86)',
+      '-webkit-backdrop-filter:blur(10px)',
+      'backdrop-filter:blur(10px)',
       'color:#e6e8ee',
       'box-shadow:0 12px 30px rgba(0,0,0,0.45)',
       'font:11.5px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
@@ -322,8 +324,7 @@
       ['trigger', '触发'],
       ['precondition', '前置'],
       ['feedback', '反馈'],
-      ['exception', '异常'],
-      ['jump', '去向']
+      ['exception', '异常']
     ]
     fields.forEach(function (item) {
       var key = item[0]
@@ -390,13 +391,6 @@
     text.appendChild(
       textEl('div', 'font-weight:600;font-size:12.5px;color:#e6e8ee', data.label || id)
     )
-    text.appendChild(
-      textEl(
-        'div',
-        'margin-top:2px;color:#768091;font:10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere',
-        id + (data.step ? ' · ' + data.step : '')
-      )
-    )
     head.appendChild(text)
     var close = textEl('button', 'width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#8b93a3;cursor:pointer;font-size:15px;line-height:18px', '×')
     close.type = 'button'
@@ -416,7 +410,6 @@
     cardField(card, '前置', data.fields.precondition && data.fields.precondition.value)
     cardField(card, '反馈', data.fields.feedback && data.fields.feedback.value)
     cardField(card, '异常', data.fields.exception && data.fields.exception.value)
-    cardField(card, '去向', data.fields.jump && data.fields.jump.value)
 
     var footer = textEl('div', 'display:flex;justify-content:flex-end;margin-top:9px')
     var edit = textEl('button', 'padding:4px 8px;border:1px solid #3b4352;border-radius:5px;background:#1e232d;color:#c7ccd6;cursor:pointer', '编辑')
@@ -436,17 +429,23 @@
     if (!badge || badge.style.display === 'none') return
     var r = badge.getBoundingClientRect()
     var rect = capCard.getBoundingClientRect()
-    var left = r.left + 22
-    if (left + rect.width > window.innerWidth - 8) {
-      left = r.right - rect.width
-    }
-    left = Math.max(8, Math.min(left, window.innerWidth - rect.width - 8))
+    var gap = 6
+    var margin = 8
+    var maxLeft = Math.max(margin, window.innerWidth - rect.width - margin)
+    var left = r.right + gap
+    if (left > maxLeft) left = r.left - rect.width - gap
+    left = Math.max(margin, Math.min(left, maxLeft))
+
     var top = r.top
-    if (top + rect.height > window.innerHeight - 8) {
-      top = window.innerHeight - rect.height - 8
+    if (left < r.right && left + rect.width > r.left) {
+      top = r.bottom + gap
+      if (top + rect.height > window.innerHeight - margin) {
+        top = r.top - rect.height - gap
+      }
     }
-    capCard.style.left = Math.max(8, left) + 'px'
-    capCard.style.top = Math.max(8, Math.min(top, window.innerHeight - rect.height - 8)) + 'px'
+    top = Math.max(margin, Math.min(top, window.innerHeight - rect.height - margin))
+    capCard.style.left = left + 'px'
+    capCard.style.top = top + 'px'
   }
 
   function showCapCard(id) {

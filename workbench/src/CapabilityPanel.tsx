@@ -45,7 +45,6 @@ export default function CapabilityPanel({
                 <span className="cap-title">
                   {item.elementLabel || item.anchor}
                 </span>
-                <code>{item.anchor}</code>
                 <span
                   className={
                     manual ? 'cap-source manual' : 'cap-source auto'
@@ -76,9 +75,6 @@ export default function CapabilityPanel({
                     </label>
                   )
                 })}
-                <div className="cap-meta">
-                  {item.flowId ? `${item.flowId} · ${item.step || '-'}` : '-'}
-                </div>
               </div>
             </details>
           )

@@ -1,0 +1,10 @@
+[
+  {
+    "name": "示例字段",
+    "type": "string",
+    "required": "是",
+    "enum": "",
+    "default": "",
+    "validation": "非空"
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "categories": [
+    {
+      "id": "start",
+      "title": "开始使用",
+      "prds": [
+        {
+          "id": "prd-initial",
+          "title": "示例 PRD（可改名）",
+          "feature": "F-initial",
+          "demo": null,
+          "flowId": "FLOW-000",
+          "flow": ["n1", "n2"],
+          "anchors": [],
+          "functions": [
+            {
+              "id": "main",
+              "title": "主流程",
+              "section": "4.1 示例功能",
+              "flowId": "FLOW-000",
+              "flow": ["n1", "n2"],
+              "anchors": []
+            }
+          ],
+          "pinned": false
+        }
+      ],
+      "pinned": false
+    }
+  ]
+}

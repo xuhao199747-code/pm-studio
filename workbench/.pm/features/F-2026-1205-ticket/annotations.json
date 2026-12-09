@@ -56,7 +56,7 @@
       "evidence": "prd#4.1 工单列表 / FLOW-001 q1"
     },
     "feedback": {
-      "value": "300ms 后过滤列表",
+      "value": "停止输入后自动过滤列表",
       "source": "auto",
       "evidence": "prd#4.1 工单列表 / FLOW-001 q1"
     },
@@ -632,7 +632,7 @@
       "evidence": "prd#4.3 工单详情与状态流转 / FLOW-005 d2"
     },
     "feedback": {
-      "value": "按待受理、处理中、待确认、已关闭着色",
+      "value": "用不同颜色区分待受理、处理中、待确认、已关闭",
       "source": "auto",
       "evidence": "prd#4.3 工单详情与状态流转 / FLOW-005 d2"
     },
@@ -714,7 +714,7 @@
       "evidence": "prd#4.3 工单详情与状态流转 / FLOW-005 d1"
     },
     "exception": {
-      "value": "他人已受理时提示「工单已被 X 受理」并刷新详情",
+      "value": "已被其他人受理时提示并刷新详情",
       "source": "auto",
       "evidence": "prd#4.3 工单详情与状态流转 / FLOW-005 d1"
     }
@@ -897,6 +897,42 @@
       "value": "超过 7 天提示新建工单",
       "source": "auto",
       "evidence": "prd#4.3 工单详情与状态流转 / FLOW-005 d6"
+    }
+  },
+  {
+    "anchor": "btn-new-ticket",
+    "elementLabel": "新建工单按钮",
+    "step": "c1",
+    "flowId": "FLOW-004",
+    "supports": {
+      "value": "打开新建工单弹窗",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
+    },
+    "trigger": {
+      "value": "点击「新建工单」",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
+    },
+    "precondition": {
+      "value": "已登录且有新建工单权限",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
+    },
+    "feedback": {
+      "value": "弹出新建工单弹窗，提交人自动带入",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
+    },
+    "jump": {
+      "value": "FLOW-004 c1 → c2",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
+    },
+    "exception": {
+      "value": "无新建权限时入口不可见",
+      "source": "auto",
+      "evidence": "prd#新建工单 / FLOW-004 c1"
     }
   }
 ]

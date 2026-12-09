@@ -1,98 +1,189 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="PM Studio：把一句话需求变成可评审的 PRD、流程、字段和变更清单">
+  <img src="./assets/readme/hero.svg" width="100%" alt="PM Studio：把 PRD 库、流程图、字段和变更接到你的项目里">
 </p>
 
 <p align="center">
-  <strong>一句话需求，变成一套能评审、能交付、能回溯的文档。</strong><br>
-  PRD · 流程 · 字段 · 变更，落在同一个 <code>.pm/features/&lt;PRD-id&gt;/</code> 文件夹里。
+  <strong>把 PRD 库、流程图、字段和变更，直接接到你正在做的项目里。</strong><br>
+  页面右下角一个「评」按钮，打开就是评审界面；交付包不包含任何假 Demo。
 </p>
 
 <p align="center">
-  <a href="#安装">安装</a> ·
-  <a href="#工作台可选">工作台</a> ·
-  <a href="#目录">目录</a> ·
+  <a href="#三步接入">三步接入</a> ·
+  <a href="#下载">下载</a> ·
+  <a href="#skill-怎么装">Skill</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="LICENSE">License</a>
 </p>
 
-## 它解决什么
+## 这是什么
 
-写需求最费劲的不是“写”，而是每次都要重新对齐结构：
+PM Studio 是一套本地评审套件，由两部分组成：
 
-- **PRD 一人一个样**：固定八章骨架，章节不自由增删，评审时先看同一套东西。
-- **流程和页面对不上**：`flows.json` 是唯一事实来源，功能点只引用自己流程内的连续节点。
-- **写完就散**：PRD、流程、字段、变更在同一个文件夹，换会话、换人、换电脑都能接着做。
-
-## 看一眼工作台
-
-<p align="center">
-  <img src="./assets/readme/workbench.png" width="100%" alt="PM Studio 工作台：左侧 PRD 库，中间 Demo，右侧可编辑流程图">
-</p>
-
-左边是 PRD 库，中间是 Demo，右边默认是「总览」：上面一条 L1 总流程，下面按功能分泳道放 L2 子流程。点总流程节点进入对应子流程；点子流程节点高亮左侧元素。
-
-<p align="center">
-  <img src="./assets/readme/flow-detail.png" width="360" alt="流程页：节点可拖动、连线、全屏，并可下载当前流程 Markdown">
-</p>
-
-流程页可以直接改：拖动节点、双击改名、从圆点拉线、Delete 删除、全屏查看；改动自动写回 `flows.json`。P 只挂在入口元素上，一个元素最多一个 P。
-
-## 一个 skill，四个能力
-
-仓库只发布一个 skill：`pm-studio`。四个能力是它内部的章节，不是四个要分别安装的 skill。
-
-| 能力 | 产出 | 什么时候用 |
+| 部分 | 作用 | 没有它会怎样 |
 | --- | --- | --- |
-| PRD | `prd.md` | 写需求文档、补章节、检查结构 |
-| 流程 | `flows.json` | 画流程、调节点、标新增 / 改造 / 复用 |
-| 字段 | `fields.json` | 整理字段、枚举、入参出参 |
-| 变更 | `changes.md` | 出变更说明、影响范围、回归项 |
+| `pm-studio-kit/` | 评审界面：左侧 PRD 库、右侧 PRD / 流程 / 字段 / 变更、右下角「评」、元素 P 标注 | 只有文档，没有界面 |
+| `skills/pm-studio/` | 给 AI 的写作规范：把需求写成 `.pm/` 里的 `prd.md`、`flows.json`、`fields.json`、`changes.md` | 有界面，但没有内容 |
 
-只做其中一项也可以：只要 PRD、只补流程、只整理字段、只出变更，不用跑完整条链路。
+两个都装，才是完整的一套。**只装 Skill 不会自动出现界面。**
 
-## 怎么工作
+## 看一眼
 
-<p align="center">
-  <img src="./assets/readme/workflow.svg" width="100%" alt="PM Studio 四步工作流：说需求、写 .pm 文件夹、工作台评审、导出交付">
-</p>
+![评审界面：左侧 PRD 库，右侧流程画布](./pm-studio-kit/screenshots/02-review-open-prd.png)
 
-1. **说一句需求**：功能名、改什么、给谁用、解决什么问题。
-2. **写 `.pm` 文件夹**：`prd.md`、`flows.json`、`fields.json`、`changes.md` 落在同一个 `<PRD-id>` 目录。
-3. **工作台评审**：左边 PRD 库，中间 Demo，右边流程 / 字段 / 变更。
-4. **导出交付**：只导出一个合并 Markdown，包含 PRD、全部流程、字段和变更。
+![点页面元素上的 P，右侧定位到对应 PRD 和流程步骤](./pm-studio-kit/screenshots/04-p-locate.png)
 
-## 它保证什么
+## 三步接入
 
-- PRD 固定八章，不增删章节、不跳号。
-- 2.2 只画一张 L1 总流程；2.3 写 L2 子流程五段式清单，4.x.6 写该子流程的五段式表。
-- L1 节点用 `subflow` 下钻 L2；右栏默认总览，点总流程节点进入对应子流程。
-- P 只挂入口元素，一个元素最多一个 P；容器、表格、列表不挂 P。
-- 功能点不能跨流程跳节点，允许与同一流程的相邻功能段共享首尾节点。
-- 2.4 有需求追踪表：REQ → 功能段 → 流程 ID → flow 节点 → 页面锚点 → 验收场景 → 字段。
-- 1.7.1 先做预调研；4.x.5 写「独立验收」三行，保证这条故事只做它自己也能演示。
-- 没依据的内容标「待确认」，不虚构接口、数据、指标和权限规则。
+### 方式 A：下载 Release（推荐）
 
-## 安装
+1. 打开 [Releases](https://github.com/xuhao199747-code/pm-studio/releases/latest)，下载 `pm-studio-kit-v*.zip`。
+2. 解压，进入 `pm-studio-kit/`。
+3. 把套件装进你的项目：
 
-仓库里只有一个 skill：`pm-studio`。导入一次即可。
+```bash
+./install.sh /path/to/your-app http://127.0.0.1:5173
+```
+
+### 方式 B：从 GitHub 克隆
+
+```bash
+git clone https://github.com/xuhao199747-code/pm-studio.git
+cd pm-studio
+./pm-studio-kit/install.sh /path/to/your-app http://127.0.0.1:5173
+```
+
+### 安装后启动
+
+```bash
+cd /path/to/your-app
+npm run dev
+```
+
+然后双击项目根目录的 `启动评审.command`，浏览器打开：
+
+```text
+http://127.0.0.1:5174/
+```
+
+**打开这个地址，不是你项目自己的地址。** 评审壳会代理你的项目页面，并自动注入「评」按钮和元素定位脚本，项目不用改入口 HTML。
+
+## 下载
+
+- 最新 Release：<https://github.com/xuhao199747-code/pm-studio/releases/latest>
+- 发布包内容：评审壳、Skill、安装脚本、启动脚本、空项目种子、说明文档。
+- 发布包**不包含** `workbench/fixtures/` 里的假 Demo。
+
+## 安装脚本做了什么
+
+- 复制评审壳到 `<项目>/.pm-studio/app/`
+- 写配置到 `<项目>/.pm-studio/config.json`
+- 创建 `<项目>/.pm/features/`
+- 只在 `.pm` 不存在时放示例数据，**不覆盖已有 `.pm`**
+- 把 `启动评审.command` 放到项目根目录
+- 首次安装时在 `.pm-studio/app` 里执行 `npm install`
+
+要求：Node.js 18 或更高版本。
+
+## 端口不同改哪一行
+
+打开 `<项目>/.pm-studio/config.json`：
+
+```json
+{
+  "projectRoot": "..",
+  "target": "http://127.0.0.1:5173",
+  "port": 5174,
+  "feature": "F-initial"
+}
+```
+
+- 你的项目 dev server 端口不同：改 `"target"`。
+- 评审入口端口冲突：改 `"port"`。
+- 想默认打开某份 PRD：改 `"feature"`，填 `.pm/features/` 下的目录名。
+
+## Skill 怎么装
+
+### Multica
 
 ```bash
 multica skill import \
   --url https://github.com/xuhao199747-code/pm-studio/tree/main/skills/pm-studio
 ```
 
-也可以在 Multica 的 Skill 页面选择「从 GitHub 导入」，填同一个地址。导入后把 `pm-studio` 绑定给需要用的 Agent。
+也可以在 Multica 的 Skill 页面选择「从 GitHub 导入」，填同一个地址，再把 `pm-studio` 绑定给需要用的 Agent。
 
-## 第一次使用
+### Codex
+
+```bash
+mkdir -p ~/.codex/skills
+cp -R pm-studio-kit/skill/pm-studio ~/.codex/skills/
+```
+
+如果你只 clone 了仓库、没有用套件，也可以：
+
+```bash
+cp -R skills/pm-studio ~/.codex/skills/
+```
+
+### 开始用
 
 ```text
 用 pm-studio 给「示例功能」做一份 PRD，
 流程写进 flows.json，字段整理到 fields.json。
 ```
 
-换一个功能就换一个 `.pm/features/<PRD-id>/` 文件夹，不是换会话。
+一次迭代一个 `.pm/features/<PRD-id>/` 文件夹，不是一次会话一个文件夹。
 
-## 工作台（可选）
+## 数据在哪
+
+评审界面只读项目根目录的 `.pm/`：
+
+| 界面位置 | 读的文件 |
+| --- | --- |
+| 左侧 PRD 库 | `.pm/catalog.json` |
+| 右侧「PRD」 | `.pm/features/<feature>/prd.md` |
+| 右侧「流程」 | `.pm/features/<feature>/flows.json`（兼容旧 `flow.json`） |
+| 右侧「字段」 | `.pm/features/<feature>/fields.json` |
+| 右侧「变更」 | `.pm/features/<feature>/changes.md` |
+
+## P 按钮怎么出现
+
+给项目页面里的元素加 `data-pm-id`，并在 `.pm/catalog.json` 的 `anchors` 里写同一个值：
+
+```html
+<button data-pm-id="btn-submit">提交</button>
+```
+
+评审壳只给有映射的元素显示 P；没有映射的元素不受影响。这只是元素标注，不需要改构建配置、入口文件或路由。
+
+## 边界
+
+- 只支持本地开发：项目 dev server 和评审壳都跑在本机。
+- 不做跨域 iframe：项目页面必须通过评审壳代理访问。
+- 不做静态部署：`vite build` 产物不带 `.pm` 数据，也不代理目标项目。
+- 不生成项目的业务页面。
+
+## 仓库结构
+
+```text
+pm-studio/
+├ pm-studio-kit/              ← 给别人用的完整套件（不含 Demo）
+│ ├ app/                      评审壳
+│ ├ skill/pm-studio/          可直接导入的 Skill
+│ ├ seed/.pm/                 空项目种子
+│ ├ install.sh
+│ ├ install.command
+│ └ 启动评审.command
+├ skills/pm-studio/           Skill 源文件
+├ workbench/                  开发用实验台，含假 Demo，不随套件发布
+├ assets/readme/              README 视觉资产
+├ CHANGELOG.md
+└ LICENSE
+```
+
+## 开发
+
+`workbench/` 是开发用实验台，带一个假项目和假数据，只用来改评审壳，不放进交付包。
 
 ```bash
 cd workbench
@@ -100,41 +191,7 @@ npm install
 npm run dev
 ```
 
-打开工作台的 Demo 地址，点页面右下角的「评」进入工作台。
-
-- **左边**：分类 → PRD → 功能点；行尾 `⋯` 可以新建、重命名、删除、置顶。
-- **中间**：Demo；点入口元素右上角的 P 回到对应子流程和步骤。
-- **右边**：PRD / 流程 / 字段 / 变更。流程是可编辑画布，改动自动保存到 `flows.json`。
-- **顶栏**：「下载 Markdown」只导出一个合并 MD，包含 PRD、全部流程、字段和变更。
-- **只读评审**：`PM_READONLY=1 npm run dev`，隐藏编辑入口，P 和流程仍可查看。
-
-工作台不是使用 skill 的前提。没有它，skill 仍然能写全部文档和 JSON。
-
-注意：纯静态托管（`vite build` 后只传 `dist/`）还需要把 `.pm/` 数据和 Demo 一起打包，当前仓库没有内置这一步。
-
-## 目录
-
-```text
-pm-studio/
-├ README.md
-├ CHANGELOG.md
-├ LICENSE
-├ assets/readme/              README 视觉资产
-├ skills/
-│ └ pm-studio/                唯一发布的 skill
-│   ├ SKILL.md
-│   ├ references/             PRD、流程、字段、变更说明
-│   ├ templates/prd.template.md
-│   └ schema/prd.schema.json
-└ workbench/                  可选的本地工作台
-```
-
-## 边界
-
-- 只写文档和 JSON，不生成业务代码，除非用户明确要求。
-- 不做全量 PRD，只写本次功能涉及的范围。
-- 不虚构接口、数据、指标、权限规则；没有依据就标「待确认」。
-- 不替代原型工具。原型由你项目里的 Agent / 工具负责，`pm-studio` 负责把文档落到 `.pm/`。
+打开 `http://127.0.0.1:5179/tickets`，点右下角「评」。
 
 ## 更新
 

@@ -31,6 +31,7 @@ import {
   type FlowDoc,
   type FlowNode,
   demoTarget,
+  fieldsForFunction,
   findSection,
   functionFlowId,
   parseCatalog,
@@ -45,7 +46,7 @@ import {
 type RightTab = 'prd' | 'flow' | 'fields' | 'changes'
 type WorkMode = 'edit' | 'review'
 
-const DEFAULT_FEATURE = 'F-2026-1205-ticket'
+const DEFAULT_FEATURE = 'current'
 const DESIGN_WIDTH = 1440
 const PARAMS = new URLSearchParams(window.location.search)
 const URL_TARGET = PARAMS.get('target')
@@ -110,167 +111,106 @@ function featureIdFromTitle(title: string) {
 }
 
 function newPrdDoc(title: string, feature: string) {
-  return `# ${title} · PRD
+  return `# ${title} PRD
 
 ## 文档信息
 
 | 项 | 内容 |
 | --- | --- |
-| 功能 ID | ${feature} |
+| 功能名称 | ${title} |
+| 所属模块 | 待补充 |
+| 变更类型 | 新增 |
 | 状态 | 草案 |
-| 负责人 | 待确认 |
-| 原型 | 未关联 |
+| 一句话描述 | 待补充 |
 
-## 修订记录
+## 背景与范围
 
-| 日期 | 版本 | 修改人 | 说明 |
-| --- | --- | --- | --- |
-| - | v0.1 | 待确认 | 新建 PRD |
+待补充：现在是什么样、哪里有问题、为什么现在做。
 
-## 一、概述
-
-### 1.1 需求背景
-
-待补充：要解决的问题和现有证据。
-
-### 1.2 需求目标
-
-待补充：本期目标、成功指标和非目标。
-
-### 1.3 一句话描述
-
-待补充。
-
-### 1.4 范围边界
-
-本期包含：
-
-1. 待补充。
-
-本期不包含：
+本次做到：
 
 - 待补充。
 
-### 1.5 关键假设
+本次不做：
 
 - 待补充。
 
-### 1.6 名词术语
+现状与参考：
 
-| 术语 | 释义 |
+- 现有入口：待确认
+- 可复用：待确认
+- 约束：待确认
+- 待确认：待确认
+
+## 功能清单
+
+| 模块 | 功能 | 说明 |
+| --- | --- | --- |
+| 待补充 | 待补充 | 待补充 |
+
+待补充：功能之间的关系，用功能名称写。
+
+## 功能说明
+
+整体流程：待补充，四到六步。
+
+### 待补充
+
+待补充：这个功能是什么、给谁用、解决什么问题。
+
+流程：待补充。
+
+前置条件：
+
+- 待补充。
+
+核心规则：
+
+- 待补充。
+
+状态与结果：
+
+- 待补充。
+
+异常与边界：
+
+- 待补充。
+
+页面与交互：
+
+- 页面目标：待补充。
+- 入口：待补充。
+- 主要信息与操作：待补充。
+- 状态与反馈：待补充。
+- 空态与异常：待补充。
+
+## 数据、权限与约束
+
+数据对象：
+
+| 数据对象 | 保存什么 |
 | --- | --- |
 | 待补充 | 待补充 |
 
-### 1.7 参考资料
+关键字段：
 
-待补充。
-
-#### 1.7.1 预调研
-
-| 项 | 内容 |
-| --- | --- |
-| 现有入口 | 待确认 |
-| 现有页面/组件 | 待确认 |
-| 现有数据/接口 | 待确认 |
-| 相似页面/设计规范 | 待确认 |
-| 约束/不能动 | 待确认 |
-| 待确认 | 待确认 |
-
-## 二、需求总览
-
-### 2.1 需求清单
-
-| 需求编号 | 需求名称 | 需求简述 | 优先级 | 对应章节 |
+| 字段 | 类型 | 必填 | 枚举 | 校验 |
 | --- | --- | --- | --- | --- |
-| REQ-001 | 待补充 | 待补充 | P0 | 4.1 |
+| 待补充 | 待补充 | 待补充 | — | 待补充 |
 
-### 2.2 需求间关系
+- 权限边界：待补充。
+- 兼容与影响：待补充。
+- 非功能要求：待补充。
 
-待补充；没有就写「无」。
+## 验收
 
-### 2.3 流程总览
+| 场景 | 前置条件 | 操作 | 预期结果 |
+| --- | --- | --- | --- |
+| 待补充 | 待补充 | 待补充 | 待补充 |
 
-| 流程 ID | 流程名称 | 所属功能 | 起始节点 | 结束节点 |
-| --- | --- | --- | --- | --- |
-| FLOW-001 | 待补充 | 4.1 | - | - |
+## 待确认
 
-### 2.4 需求追踪表
-
-| 需求 | 功能段 | 流程 ID | flow 节点 | 页面锚点 data-pm-id | 验收场景 | 字段 |
-| --- | --- | --- | --- | --- | --- | --- |
-| REQ-001 | 4.1 | FLOW-001 | - | 待关联 | 待补充 | 待补充 |
-
-## 三、用户与场景分析
-
-### 3.1 目标用户
-
-| 角色 | 角色说明 | 典型场景 |
-| --- | --- | --- |
-| 待补充 | 待补充 | 待补充 |
-
-### 3.2 现状与痛点
-
-待补充。
-
-### 3.3 用户故事
-
-1. 作为【角色】，我希望【功能】，以便【价值】。
-
-## 四、需求详细描述
-
-### 4.1 待补充
-
-#### 4.1.1 功能概述
-
-待补充。
-
-#### 4.1.2 功能摘要
-
-待补充。
-
-#### 4.1.3 功能路径
-
-待补充。
-
-#### 4.1.4 用户角色与权限
-
-| 角色 | 可用范围 | 备注 |
-| --- | --- | --- |
-| 待补充 | 待补充 | 待补充 |
-
-#### 4.1.5 使用场景与用户故事
-
-优先级：P0
-
-- 起始数据：待补充。
-- 只做这一条：待补充。
-- 能看到的结果：待补充。
-
-#### 4.1.6 业务流程
-
-> 对应流程：FLOW-001（待补充）· 节点 待补充 → 待补充。
-
-待补充。
-
-#### 4.1.7 功能详细描述
-
-待补充。
-
-## 五、非功能需求
-
-待补充。
-
-## 六、数据需求
-
-待补充。
-
-## 七、发布计划与风险
-
-待补充。
-
-## 待澄清事项
-
-1. 待补充。
+- 待补充。
 `
 }
 
@@ -335,6 +275,7 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [rightTab, setRightTab] = useState<RightTab>('prd')
   const [prdEditing, setPrdEditing] = useState(false)
+  const [changesEditing, setChangesEditing] = useState(false)
   const [rowMenu, setRowMenu] = useState<RowMenu | null>(null)
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [focusStep, setFocusStep] = useState<{
@@ -384,6 +325,7 @@ export default function App() {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
   const prdTimer = useRef<number | undefined>(undefined)
+  const changesTimer = useRef<number | undefined>(undefined)
   const flowTimer = useRef<number | undefined>(undefined)
   const capabilityTimer = useRef<number | undefined>(undefined)
   const statusTimer = useRef<number | undefined>(undefined)
@@ -417,6 +359,33 @@ export default function App() {
     [activeFlowId, flows]
   )
   const flow = activeFlow
+  const fieldFunction = useMemo(() => {
+    if (activeFunction) return activeFunction
+    if (!selectedPrd?.functions?.length) return null
+    const overview =
+      activeFlow.feature === 'main' ||
+      /总流程|整体流程|主流程/.test(activeFlow.title) ||
+      activeFlow.id === 'FLOW-000'
+    if (overview) return null
+    return (
+      selectedPrd.functions.find(
+        (fn) =>
+          fn.id === selection?.functionId ||
+          fn.flowId === activeFlow.id ||
+          (fn.flow?.length &&
+            fn.flow.some((id) =>
+              activeFlow.nodes.some((node) => node.id === id)
+            ))
+      ) || null
+    )
+  }, [activeFlow.id, activeFlow.nodes, activeFunction, selectedPrd, selection?.functionId])
+  const visibleFields = useMemo(() => {
+    if (!fieldFunction) return []
+    const sectionText = fieldFunction.section
+      ? findSection(fullPrd, fieldFunction.section)?.content || ''
+      : ''
+    return fieldsForFunction(fieldFunction, fields, sectionText)
+  }, [fieldFunction, fields, fullPrd])
   const linkedFlowIds = activeFunction?.flow?.length
     ? activeFunction.flow
     : activeFunction
@@ -1254,6 +1223,7 @@ export default function App() {
 
   useEffect(() => {
     setPrdEditing(false)
+    setChangesEditing(false)
   }, [mode, selection?.prdId, selection?.functionId])
 
   useEffect(() => {
@@ -1343,6 +1313,22 @@ export default function App() {
     [mode, activeFunction, fullPrd, feature, flash]
   )
 
+  const onChangesChange = useCallback(
+    (value: string) => {
+      setChanges(value)
+      if (!editable || mode !== 'edit') return
+      window.clearTimeout(changesTimer.current)
+      changesTimer.current = window.setTimeout(() => {
+        saveText(featurePath(feature, 'changes.md'), value)
+          .then(() => flash('变更已保存'))
+          .catch((err) =>
+            flash('变更保存失败：' + (err as Error).message)
+          )
+      }, 500)
+    },
+    [editable, feature, flash, mode]
+  )
+
   const onFlowChange = useCallback(
     (nextFlow: FlowDoc) => {
       if (!editable || mode !== 'edit') return
@@ -1380,7 +1366,8 @@ export default function App() {
       prd: withAllCapabilityBlocks(fullPrd, selectedPrd, capabilities),
       flows,
       fields,
-      changes
+      changes,
+      functions: selectedPrd?.functions
     }),
     [
       capabilities,
@@ -1690,7 +1677,7 @@ export default function App() {
                               }
                               title={
                                 fn.section
-                                  ? `对应章节：${fn.section}`
+                                  ? `对应功能：${fn.section}`
                                   : fn.title
                               }
                             >
@@ -1965,34 +1952,75 @@ export default function App() {
 
             {rightTab === 'fields' && (
               <div className="pane">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>字段</th>
-                      <th>类型</th>
-                      <th>必填</th>
-                      <th>枚举</th>
-                      <th>默认</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fields.map((field) => (
-                      <tr key={field.name}>
-                        <td>{field.name}</td>
-                        <td>{field.type}</td>
-                        <td>{field.required}</td>
-                        <td>{field.enum || '-'}</td>
-                        <td>{field.default || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {fieldFunction ? (
+                  <>
+                    <div className="pane-head">
+                      <span>{fieldFunction.title}</span>
+                      <span>{visibleFields.length} 个字段</span>
+                    </div>
+                    {visibleFields.length > 0 ? (
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>字段</th>
+                            <th>类型</th>
+                            <th>必填</th>
+                            <th>枚举</th>
+                            <th>默认</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleFields.map((field) => (
+                            <tr key={field.name}>
+                              <td>{field.name}</td>
+                              <td>{field.type}</td>
+                              <td>{field.required}</td>
+                              <td>{field.enum || '-'}</td>
+                              <td>{field.default || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div className="muted pad">这个功能没有关联字段</div>
+                    )}
+                  </>
+                ) : (
+                  <div className="muted pad">
+                    先选择左侧功能，或右侧流程，再看对应字段
+                  </div>
+                )}
               </div>
             )}
 
             {rightTab === 'changes' && (
-              <div className="pane">
-                <pre className="code changes">{changes}</pre>
+              <div className="pane prd-pane">
+                {mode === 'edit' && editable && (
+                  <div className="pane-actions">
+                    <button
+                      className={
+                        changesEditing ? 'link-chip active' : 'link-chip'
+                      }
+                      onClick={() => setChangesEditing((value) => !value)}
+                    >
+                      {changesEditing ? '完成' : '编辑变更'}
+                    </button>
+                  </div>
+                )}
+                {mode === 'edit' && editable && changesEditing ? (
+                  <textarea
+                    className="prd-editor"
+                    value={changes}
+                    onChange={(event) => onChangesChange(event.target.value)}
+                    placeholder="这份 PRD 还没有变更记录"
+                  />
+                ) : (
+                  <div className="markdown-body">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {changes || '还没有变更记录'}
+                    </ReactMarkdown>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2033,7 +2061,7 @@ export default function App() {
                 value={dialog.value}
                 placeholder={
                   dialog.type === 'new-category'
-                    ? '例如：工单服务'
+                    ? '例如：客户管理'
                     : '输入名称'
                 }
                 onChange={(event) =>

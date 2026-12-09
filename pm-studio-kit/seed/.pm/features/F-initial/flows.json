@@ -1,0 +1,25 @@
+{
+  "flows": [
+    {
+      "id": "FLOW-000",
+      "title": "主流程",
+      "feature": "main",
+      "nodes": [
+        {
+          "id": "n1",
+          "name": "打开页面",
+          "type": "page",
+          "entry": true,
+          "anchors": []
+        },
+        {
+          "id": "n2",
+          "name": "完成操作",
+          "type": "action",
+          "anchors": []
+        }
+      ],
+      "edges": [{ "from": "n1", "to": "n2" }]
+    }
+  ]
+}

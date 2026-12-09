@@ -77,6 +77,7 @@ export interface CatalogFunction {
   flowId?: string
   flow?: string[]
   anchors?: string[]
+  fields?: string[]
 }
 
 export interface CatalogCategory {
@@ -189,6 +190,35 @@ export function functionFlowId(
     if (hit) return hit.id
   }
   return flows[0]?.id || ''
+}
+
+export function fieldsForFunction(
+  fn: CatalogFunction | undefined,
+  fields: FieldDef[],
+  sectionText = ''
+): FieldDef[] {
+  if (!fn) return []
+  if (Array.isArray(fn.fields)) {
+    const wanted = new Set(fn.fields)
+    return fields.filter((field) => wanted.has(field.name))
+  }
+  const text = `${fn.title} ${fn.section || ''}`.replace(/\s+/g, '')
+  let best = ''
+  for (const field of fields) {
+    const module = (field.module || '').replace(/\s+/g, '')
+    if (!module || module.length <= best.length) continue
+    if (text.includes(module)) best = module
+  }
+  if (best) {
+    return fields.filter(
+      (field) => (field.module || '').replace(/\s+/g, '') === best
+    )
+  }
+  if (sectionText) {
+    const hits = fields.filter((field) => sectionText.includes(field.name))
+    if (hits.length) return hits
+  }
+  return []
 }
 
 export function sortCatalog(
