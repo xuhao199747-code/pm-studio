@@ -31,7 +31,7 @@
     'pointer-events:none'
   ].join(';')
   document.body.appendChild(badgeLayer)
-  var annotate = true
+  var annotate = false
   var linkTargets = []
   var hoverEl = null
   var badgeEls = {}
