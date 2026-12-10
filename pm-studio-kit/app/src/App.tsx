@@ -53,6 +53,20 @@ const FLOW_GROUPS: { key: string; label: string }[] = [
   { key: 'detail', label: '详情' }
 ]
 
+function flowIdForPrd(prd: CatalogPrd, flows: FlowDoc[]): string {
+  if (prd.flowId && flows.some((flow) => flow.id === prd.flowId)) {
+    return prd.flowId
+  }
+  if (prd.flow?.length) {
+    const hit = flows.find((flow) => {
+      const ids = new Set(flow.nodes.map((node) => node.id))
+      return prd.flow?.every((id) => ids.has(id))
+    })
+    if (hit) return hit.id
+  }
+  return ''
+}
+
 const DEFAULT_FEATURE = 'current'
 const DESIGN_WIDTH = 1440
 const PARAMS = new URLSearchParams(window.location.search)
@@ -445,20 +459,31 @@ export default function App() {
       string,
       { categoryId: string; prd: CatalogPrd; functionId?: string }
     >()
-    if (!selectedPrd || !selectedCategory) return map
-    for (const fn of selectedPrd.functions || []) {
-      const flowId = functionFlowId(fn, flows)
-      if (flowId !== activeFlow.id) continue
-      for (const nodeId of fn.flow || []) {
-        map.set(`${flowId}::${nodeId}`, {
-          categoryId: selectedCategory.id,
-          prd: selectedPrd,
-          functionId: fn.id
-        })
+    for (const category of catalog) {
+      for (const prd of category.prds) {
+        const prdFlowId = flowIdForPrd(prd, flows)
+        for (const nodeId of prd.flow || []) {
+          if (!prdFlowId) continue
+          map.set(`${prdFlowId}::${nodeId}`, {
+            categoryId: category.id,
+            prd
+          })
+        }
+        for (const fn of prd.functions || []) {
+          const flowId = functionFlowId(fn, flows)
+          if (!flowId) continue
+          for (const nodeId of fn.flow || []) {
+            map.set(`${flowId}::${nodeId}`, {
+              categoryId: category.id,
+              prd,
+              functionId: fn.id
+            })
+          }
+        }
       }
     }
     return map
-  }, [activeFlow.id, flows, selectedCategory, selectedPrd])
+  }, [catalog, flows])
 
   const anchorLinks = useMemo(() => {
     const map = new Map<
@@ -1023,7 +1048,7 @@ export default function App() {
       setFocusStep(null)
       setPathIds(null)
       setFocusedNodeId('')
-      setActiveFlowId(prd.flowId || '')
+      setActiveFlowId(prd.flowId || flowIdForPrd(prd, flows))
       setSelection(next)
       writeHashSelection(next)
       if (!keepTab && rightTab !== 'flow') setRightTab('prd')
@@ -1034,7 +1059,7 @@ export default function App() {
         focusNext.current = false
       }, 900)
     },
-    [flash, postLink, rightTab]
+    [flash, flows, postLink, rightTab]
   )
 
   const selectFunction = useCallback(
