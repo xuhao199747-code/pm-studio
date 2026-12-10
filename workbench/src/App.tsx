@@ -46,6 +46,13 @@ import {
 type RightTab = 'prd' | 'flow' | 'fields' | 'capabilities' | 'changes'
 type WorkMode = 'edit' | 'review'
 
+const FLOW_GROUPS: { key: string; label: string }[] = [
+  { key: 'main', label: '主流程' },
+  { key: 'list', label: '列表页' },
+  { key: 'create', label: '新建' },
+  { key: 'detail', label: '详情' }
+]
+
 const DEFAULT_FEATURE = 'current'
 const DESIGN_WIDTH = 1440
 const PARAMS = new URLSearchParams(window.location.search)
@@ -358,6 +365,18 @@ export default function App() {
       flows[0] || { id: '', title: '未命名流程', nodes: [], edges: [] },
     [activeFlowId, flows]
   )
+  const flowGroups = useMemo(() => {
+    const known = new Set(FLOW_GROUPS.map((group) => group.key))
+    const groups = FLOW_GROUPS.map((group) => ({
+      ...group,
+      flows: flows.filter((item) => (item.feature || 'other') === group.key)
+    })).filter((group) => group.flows.length > 0)
+    const rest = flows.filter(
+      (item) => !known.has(item.feature || 'other')
+    )
+    if (rest.length) groups.push({ key: 'other', label: '其他', flows: rest })
+    return groups
+  }, [flows])
   const flow = activeFlow
   const fieldFunction = useMemo(() => {
     if (activeFunction) return activeFunction
@@ -1686,7 +1705,6 @@ export default function App() {
                               {!!fn.flow?.length && (
                                 <span className="fn-count">
                                   {fn.flow.length} 步
-                                  {fn.flowId ? ` · ${fn.flowId}` : ''}
                                 </span>
                               )}
                             </button>
@@ -1722,61 +1740,6 @@ export default function App() {
         </main>
 
         <aside className="right">
-          {flows.length > 1 && (
-            <div className="flow-switch">
-              <div className="flow-switch-tabs">
-                <button
-                  className={
-                    flowView === 'all'
-                      ? 'flow-switch-btn active'
-                      : 'flow-switch-btn'
-                  }
-                  onClick={() => {
-                    setFlowView('all')
-                    setFocusStep(null)
-                    setPathIds(null)
-                    setFocusedNodeId('')
-                    postLink([], false)
-                  }}
-                  title={`${flows.length} 条流程串在一起看`}
-                >
-                  全部
-                </button>
-                {flows.map((item) => (
-                  <button
-                    key={item.id}
-                    className={
-                      flowView === 'flow' && item.id === activeFlow.id
-                        ? 'flow-switch-btn active'
-                        : 'flow-switch-btn'
-                    }
-                    onClick={() => {
-                      setFlowView('flow')
-                      setActiveFlowId(item.id)
-                      setFocusStep(null)
-                      setPathIds(null)
-                      setFocusedNodeId('')
-                      postLink([], false)
-                      if (
-                        activeFunction &&
-                        functionFlowId(activeFunction, flows) !== item.id
-                      ) {
-                        const next = {
-                          categoryId: selection?.categoryId || '',
-                          prdId: selection?.prdId || ''
-                        }
-                        setSelection(next)
-                        writeHashSelection(next)
-                      }
-                    }}
-                    title={`${item.id} · ${item.nodes.length} 步`}
-                  >
-                    {item.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="tabs">
             {(
               [
@@ -1866,6 +1829,61 @@ export default function App() {
 
             {rightTab === 'flow' && (
               <div className="pane flow-pane">
+                {flows.length > 1 && (
+                  <div className="flow-switch">
+                    <label className="flow-switch-label" htmlFor="flow-select">
+                      流程
+                    </label>
+                    <select
+                      id="flow-select"
+                      className="flow-select"
+                      value={
+                        flowView === 'all' ? 'all' : activeFlow.id || 'all'
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value
+                        if (value === 'all') {
+                          setFlowView('all')
+                          setFocusStep(null)
+                          setPathIds(null)
+                          setFocusedNodeId('')
+                          postLink([], false)
+                          return
+                        }
+                        const item = flows.find((flow) => flow.id === value)
+                        if (!item) return
+                        setFlowView('flow')
+                        setActiveFlowId(item.id)
+                        setFocusStep(null)
+                        setPathIds(null)
+                        setFocusedNodeId('')
+                        postLink([], false)
+                        if (
+                          activeFunction &&
+                          functionFlowId(activeFunction, flows) !== item.id
+                        ) {
+                          const next = {
+                            categoryId: selection?.categoryId || '',
+                            prdId: selection?.prdId || ''
+                          }
+                          setSelection(next)
+                          writeHashSelection(next)
+                        }
+                      }}
+                    >
+                      <option value="all">总览 · {flows.length} 条流程</option>
+                      {flowGroups.map((group) => (
+                        <optgroup key={group.key} label={group.label}>
+                          {group.flows.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title}（{item.nodes.length} 步）
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {flowView === 'all' ? (
                   <>
                     <FlowOverview

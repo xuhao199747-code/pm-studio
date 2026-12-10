@@ -64,11 +64,11 @@
     'width:46px',
     'height:46px',
     'border-radius:50%',
-    'border:1px solid rgba(255,255,255,0.28)',
-    'background:linear-gradient(135deg,#4f8cff,#2f6df6)',
-    'color:#fff',
+    'border:1px solid rgba(255,255,255,0.16)',
+    'background:linear-gradient(135deg,#2a2a2a,#1f1f1f)',
+    'color:#e6e6e6',
     'font:600 15px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
-    'box-shadow:0 8px 24px rgba(16,34,74,0.38)',
+    'box-shadow:0 8px 24px rgba(0,0,0,0.38)',
     'cursor:grab',
     'user-select:none',
     'touch-action:none',
@@ -165,7 +165,7 @@
       'position:fixed',
       'inset:0',
       'z-index:2147483600',
-      'background:#0f1115',
+      'background:#181818',
       'opacity:0',
       'transition:opacity .16s ease'
     ].join(';')
@@ -173,7 +173,7 @@
     frame = document.createElement('iframe')
     frame.title = 'PRD 评审模式'
     frame.src = overlayUrl()
-    frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#0f1115'
+    frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#181818'
 
     overlay.appendChild(frame)
     document.body.appendChild(overlay)

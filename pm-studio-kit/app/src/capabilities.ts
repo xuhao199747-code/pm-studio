@@ -47,8 +47,7 @@ export const CAPABILITY_FIELDS: {
   { key: 'trigger', label: '触发' },
   { key: 'precondition', label: '前置' },
   { key: 'feedback', label: '反馈' },
-  { key: 'exception', label: '异常' },
-  { key: 'jump', label: '去向' }
+  { key: 'exception', label: '异常' }
 ]
 
 function clean(value?: string) {
@@ -492,7 +491,6 @@ export function capabilityPayload(capabilities: CapabilityAnnotation[]) {
     string,
     {
       label: string
-      step: string
       fields: Record<string, { value: string; source: CapabilitySource }>
     }
   > = {}
@@ -512,7 +510,6 @@ export function capabilityPayload(capabilities: CapabilityAnnotation[]) {
     }
     map[item.anchor] = {
       label: item.elementLabel || item.anchor,
-      step: item.step || '',
       fields
     }
   }

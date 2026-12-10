@@ -31,6 +31,7 @@ import {
   type FlowDoc,
   type FlowNode,
   demoTarget,
+  fieldsForFunction,
   findSection,
   functionFlowId,
   parseCatalog,
@@ -44,6 +45,13 @@ import {
 
 type RightTab = 'prd' | 'flow' | 'fields' | 'capabilities' | 'changes'
 type WorkMode = 'edit' | 'review'
+
+const FLOW_GROUPS: { key: string; label: string }[] = [
+  { key: 'main', label: '主流程' },
+  { key: 'list', label: '列表页' },
+  { key: 'create', label: '新建' },
+  { key: 'detail', label: '详情' }
+]
 
 const DEFAULT_FEATURE = 'current'
 const DESIGN_WIDTH = 1440
@@ -277,6 +285,7 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [rightTab, setRightTab] = useState<RightTab>('prd')
   const [prdEditing, setPrdEditing] = useState(false)
+  const [changesEditing, setChangesEditing] = useState(false)
   const [rowMenu, setRowMenu] = useState<RowMenu | null>(null)
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [focusStep, setFocusStep] = useState<{
@@ -326,6 +335,7 @@ export default function App() {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
   const prdTimer = useRef<number | undefined>(undefined)
+  const changesTimer = useRef<number | undefined>(undefined)
   const flowTimer = useRef<number | undefined>(undefined)
   const capabilityTimer = useRef<number | undefined>(undefined)
   const statusTimer = useRef<number | undefined>(undefined)
@@ -358,7 +368,46 @@ export default function App() {
       flows[0] || { id: '', title: '未命名流程', nodes: [], edges: [] },
     [activeFlowId, flows]
   )
+  const flowGroups = useMemo(() => {
+    const known = new Set(FLOW_GROUPS.map((group) => group.key))
+    const groups = FLOW_GROUPS.map((group) => ({
+      ...group,
+      flows: flows.filter((item) => (item.feature || 'other') === group.key)
+    })).filter((group) => group.flows.length > 0)
+    const rest = flows.filter(
+      (item) => !known.has(item.feature || 'other')
+    )
+    if (rest.length) groups.push({ key: 'other', label: '其他', flows: rest })
+    return groups
+  }, [flows])
   const flow = activeFlow
+  const fieldFunction = useMemo(() => {
+    if (activeFunction) return activeFunction
+    if (!selectedPrd?.functions?.length) return null
+    const overview =
+      activeFlow.feature === 'main' ||
+      /总流程|整体流程|主流程/.test(activeFlow.title) ||
+      activeFlow.id === 'FLOW-000'
+    if (overview) return null
+    return (
+      selectedPrd.functions.find(
+        (fn) =>
+          fn.id === selection?.functionId ||
+          fn.flowId === activeFlow.id ||
+          (fn.flow?.length &&
+            fn.flow.some((id) =>
+              activeFlow.nodes.some((node) => node.id === id)
+            ))
+      ) || null
+    )
+  }, [activeFlow.id, activeFlow.nodes, activeFunction, selectedPrd, selection?.functionId])
+  const visibleFields = useMemo(() => {
+    if (!fieldFunction) return []
+    const sectionText = fieldFunction.section
+      ? findSection(fullPrd, fieldFunction.section)?.content || ''
+      : ''
+    return fieldsForFunction(fieldFunction, fields, sectionText)
+  }, [fieldFunction, fields, fullPrd])
   const linkedFlowIds = activeFunction?.flow?.length
     ? activeFunction.flow
     : activeFunction
@@ -1203,6 +1252,7 @@ export default function App() {
 
   useEffect(() => {
     setPrdEditing(false)
+    setChangesEditing(false)
   }, [mode, selection?.prdId, selection?.functionId])
 
   useEffect(() => {
@@ -1290,6 +1340,22 @@ export default function App() {
       }, 500)
     },
     [mode, activeFunction, fullPrd, feature, flash]
+  )
+
+  const onChangesChange = useCallback(
+    (value: string) => {
+      setChanges(value)
+      if (!editable || mode !== 'edit') return
+      window.clearTimeout(changesTimer.current)
+      changesTimer.current = window.setTimeout(() => {
+        saveText(featurePath(feature, 'changes.md'), value)
+          .then(() => flash('变更已保存'))
+          .catch((err) =>
+            flash('变更保存失败：' + (err as Error).message)
+          )
+      }, 500)
+    },
+    [editable, feature, flash, mode]
   )
 
   const onFlowChange = useCallback(
@@ -1649,7 +1715,6 @@ export default function App() {
                               {!!fn.flow?.length && (
                                 <span className="fn-count">
                                   {fn.flow.length} 步
-                                  {fn.flowId ? ` · ${fn.flowId}` : ''}
                                 </span>
                               )}
                             </button>
@@ -1685,61 +1750,6 @@ export default function App() {
         </main>
 
         <aside className="right">
-          {flows.length > 1 && (
-            <div className="flow-switch">
-              <div className="flow-switch-tabs">
-                <button
-                  className={
-                    flowView === 'all'
-                      ? 'flow-switch-btn active'
-                      : 'flow-switch-btn'
-                  }
-                  onClick={() => {
-                    setFlowView('all')
-                    setFocusStep(null)
-                    setPathIds(null)
-                    setFocusedNodeId('')
-                    postLink([], false)
-                  }}
-                  title={`${flows.length} 条流程串在一起看`}
-                >
-                  全部
-                </button>
-                {flows.map((item) => (
-                  <button
-                    key={item.id}
-                    className={
-                      flowView === 'flow' && item.id === activeFlow.id
-                        ? 'flow-switch-btn active'
-                        : 'flow-switch-btn'
-                    }
-                    onClick={() => {
-                      setFlowView('flow')
-                      setActiveFlowId(item.id)
-                      setFocusStep(null)
-                      setPathIds(null)
-                      setFocusedNodeId('')
-                      postLink([], false)
-                      if (
-                        activeFunction &&
-                        functionFlowId(activeFunction, flows) !== item.id
-                      ) {
-                        const next = {
-                          categoryId: selection?.categoryId || '',
-                          prdId: selection?.prdId || ''
-                        }
-                        setSelection(next)
-                        writeHashSelection(next)
-                      }
-                    }}
-                    title={`${item.id} · ${item.nodes.length} 步`}
-                  >
-                    {item.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="tabs">
             {(
               [
@@ -1829,6 +1839,61 @@ export default function App() {
 
             {rightTab === 'flow' && (
               <div className="pane flow-pane">
+                {flows.length > 1 && (
+                  <div className="flow-switch">
+                    <label className="flow-switch-label" htmlFor="flow-select">
+                      流程
+                    </label>
+                    <select
+                      id="flow-select"
+                      className="flow-select"
+                      value={
+                        flowView === 'all' ? 'all' : activeFlow.id || 'all'
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value
+                        if (value === 'all') {
+                          setFlowView('all')
+                          setFocusStep(null)
+                          setPathIds(null)
+                          setFocusedNodeId('')
+                          postLink([], false)
+                          return
+                        }
+                        const item = flows.find((flow) => flow.id === value)
+                        if (!item) return
+                        setFlowView('flow')
+                        setActiveFlowId(item.id)
+                        setFocusStep(null)
+                        setPathIds(null)
+                        setFocusedNodeId('')
+                        postLink([], false)
+                        if (
+                          activeFunction &&
+                          functionFlowId(activeFunction, flows) !== item.id
+                        ) {
+                          const next = {
+                            categoryId: selection?.categoryId || '',
+                            prdId: selection?.prdId || ''
+                          }
+                          setSelection(next)
+                          writeHashSelection(next)
+                        }
+                      }}
+                    >
+                      <option value="all">总览 · {flows.length} 条流程</option>
+                      {flowGroups.map((group) => (
+                        <optgroup key={group.key} label={group.label}>
+                          {group.flows.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title}（{item.nodes.length} 步）
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {flowView === 'all' ? (
                   <>
                     <FlowOverview
@@ -1905,28 +1970,44 @@ export default function App() {
 
             {rightTab === 'fields' && (
               <div className="pane">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>字段</th>
-                      <th>类型</th>
-                      <th>必填</th>
-                      <th>枚举</th>
-                      <th>默认</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fields.map((field) => (
-                      <tr key={field.name}>
-                        <td>{field.name}</td>
-                        <td>{field.type}</td>
-                        <td>{field.required}</td>
-                        <td>{field.enum || '-'}</td>
-                        <td>{field.default || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {fieldFunction ? (
+                  <>
+                    <div className="pane-head">
+                      <span>{fieldFunction.title}</span>
+                      <span>{visibleFields.length} 个字段</span>
+                    </div>
+                    {visibleFields.length > 0 ? (
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>字段</th>
+                            <th>类型</th>
+                            <th>必填</th>
+                            <th>枚举</th>
+                            <th>默认</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleFields.map((field) => (
+                            <tr key={field.name}>
+                              <td>{field.name}</td>
+                              <td>{field.type}</td>
+                              <td>{field.required}</td>
+                              <td>{field.enum || '-'}</td>
+                              <td>{field.default || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div className="muted pad">这个功能没有关联字段</div>
+                    )}
+                  </>
+                ) : (
+                  <div className="muted pad">
+                    先选择左侧功能，或右侧流程，再看对应字段
+                  </div>
+                )}
               </div>
             )}
 
@@ -1950,11 +2031,32 @@ export default function App() {
 
             {rightTab === 'changes' && (
               <div className="pane prd-pane">
-                <div className="markdown-body">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {changes || '还没有变更记录'}
-                  </ReactMarkdown>
-                </div>
+                {mode === 'edit' && editable && (
+                  <div className="pane-actions">
+                    <button
+                      className={
+                        changesEditing ? 'link-chip active' : 'link-chip'
+                      }
+                      onClick={() => setChangesEditing((value) => !value)}
+                    >
+                      {changesEditing ? '完成' : '编辑变更'}
+                    </button>
+                  </div>
+                )}
+                {mode === 'edit' && editable && changesEditing ? (
+                  <textarea
+                    className="prd-editor"
+                    value={changes}
+                    onChange={(event) => onChangesChange(event.target.value)}
+                    placeholder="这份 PRD 还没有变更记录"
+                  />
+                ) : (
+                  <div className="markdown-body">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {changes || '还没有变更记录'}
+                    </ReactMarkdown>
+                  </div>
+                )}
               </div>
             )}
           </div>

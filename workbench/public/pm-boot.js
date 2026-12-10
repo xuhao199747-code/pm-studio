@@ -20,8 +20,8 @@
     return box
   }
 
-  var hoverBox = makeBox(HOVER_ID, '#4f8cff', 'rgba(79,140,255,0.12)')
-  var selectBox = makeBox(SELECT_ID, '#22c55e', 'rgba(34,197,94,0.10)')
+  var hoverBox = makeBox(HOVER_ID, '#3794ff', 'rgba(55,148,255,0.12)')
+  var selectBox = makeBox(SELECT_ID, '#89d185', 'rgba(137,209,133,0.10)')
   var badgeLayer = document.createElement('div')
   badgeLayer.id = '__pm_badge_layer'
   badgeLayer.style.cssText = [
@@ -188,10 +188,10 @@
       'width:18px',
       'height:18px',
       'padding:0',
-      'border:1px solid rgba(245,158,11,0.9)',
+      'border:1px solid rgba(55,148,255,0.9)',
       'border-radius:5px',
-      'background:#1b1f27',
-      'color:#fbbf24',
+      'background:#1f1f1f',
+      'color:#3794ff',
       'font:600 10px/16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
       'text-align:center',
       'cursor:pointer',
@@ -284,12 +284,12 @@
       'max-height:min(360px,calc(100vh - 24px))',
       'overflow:auto',
       'padding:10px',
-      'border:1px solid #3b4352',
+      'border:1px solid #333333',
       'border-radius:9px',
-      'background:rgba(24,28,36,0.86)',
+      'background:rgba(31,31,31,0.92)',
       '-webkit-backdrop-filter:blur(10px)',
       'backdrop-filter:blur(10px)',
-      'color:#e6e8ee',
+      'color:#e6e6e6',
       'box-shadow:0 12px 30px rgba(0,0,0,0.45)',
       'font:11.5px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',
       'pointer-events:auto'
@@ -313,8 +313,8 @@
   function cardField(card, label, value) {
     if (!value) return
     var row = textEl('div', 'display:grid;grid-template-columns:34px 1fr;gap:6px;margin-top:5px')
-    row.appendChild(textEl('span', 'color:#8b93a3', label))
-    row.appendChild(textEl('b', 'font-weight:400;color:#d7dbe4', value))
+    row.appendChild(textEl('span', 'color:#9d9d9d', label))
+    row.appendChild(textEl('b', 'font-weight:400;color:#d4d4d4', value))
     card.appendChild(row)
   }
 
@@ -330,7 +330,7 @@
       var key = item[0]
       var value = data.fields[key] ? data.fields[key].value : ''
       var row = textEl('label', 'display:grid;grid-template-columns:34px 1fr;align-items:start;gap:6px;margin-top:6px')
-      row.appendChild(textEl('span', 'color:#8b93a3;margin-top:4px', item[1]))
+      row.appendChild(textEl('span', 'color:#9d9d9d;margin-top:4px', item[1]))
       var input = document.createElement('textarea')
       input.setAttribute('data-cap-field', key)
       input.value = value
@@ -340,10 +340,10 @@
         'min-height:26px',
         'padding:4px 6px',
         'resize:vertical',
-        'border:1px solid #343b48',
+        'border:1px solid #3a3a3a',
         'border-radius:5px',
-        'background:#11151c',
-        'color:#e6e8ee',
+        'background:#1e1e1e',
+        'color:#e6e6e6',
         'font:inherit',
         'outline:none'
       ].join(';')
@@ -351,13 +351,13 @@
       card.appendChild(row)
     })
     var actions = textEl('div', 'display:flex;justify-content:flex-end;gap:6px;margin-top:9px')
-    var cancel = textEl('button', 'padding:4px 9px;border:1px solid #3b4352;border-radius:5px;background:#1e232d;color:#c7ccd6;cursor:pointer', '取消')
+    var cancel = textEl('button', 'padding:4px 9px;border:1px solid #3a3a3a;border-radius:5px;background:#2a2a2a;color:#cccccc;cursor:pointer', '取消')
     cancel.type = 'button'
     cancel.addEventListener('click', function () {
       capEditing = ''
       renderCapCard(id)
     })
-    var save = textEl('button', 'padding:4px 9px;border:1px solid #4f8cff;border-radius:5px;background:#2f5fae;color:#fff;cursor:pointer', '保存')
+    var save = textEl('button', 'padding:4px 9px;border:1px solid #3794ff;border-radius:5px;background:#2f6bb0;color:#fff;cursor:pointer', '保存')
     save.type = 'button'
     save.addEventListener('click', function () {
       var next = {}
@@ -389,10 +389,10 @@
     var head = textEl('div', 'display:flex;align-items:flex-start;gap:8px')
     var text = textEl('div', 'min-width:0;flex:1')
     text.appendChild(
-      textEl('div', 'font-weight:600;font-size:12.5px;color:#e6e8ee', data.label || id)
+      textEl('div', 'font-weight:600;font-size:12.5px;color:#e6e6e6', data.label || id)
     )
     head.appendChild(text)
-    var close = textEl('button', 'width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#8b93a3;cursor:pointer;font-size:15px;line-height:18px', '×')
+    var close = textEl('button', 'width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#9d9d9d;cursor:pointer;font-size:15px;line-height:18px', '×')
     close.type = 'button'
     close.addEventListener('click', function () {
       hideCapCard(true)
@@ -412,7 +412,7 @@
     cardField(card, '异常', data.fields.exception && data.fields.exception.value)
 
     var footer = textEl('div', 'display:flex;justify-content:flex-end;margin-top:9px')
-    var edit = textEl('button', 'padding:4px 8px;border:1px solid #3b4352;border-radius:5px;background:#1e232d;color:#c7ccd6;cursor:pointer', '编辑')
+    var edit = textEl('button', 'padding:4px 8px;border:1px solid #3a3a3a;border-radius:5px;background:#2a2a2a;color:#cccccc;cursor:pointer', '编辑')
     edit.type = 'button'
     edit.addEventListener('click', function () {
       capEditing = id
@@ -532,8 +532,8 @@
     anchors.forEach(function (value) {
       var box = document.createElement('div')
       box.style.position = 'fixed'
-      box.style.border = '2px dashed #f59e0b'
-      box.style.background = 'rgba(245,158,11,0.07)'
+      box.style.border = '2px dashed #3794ff'
+      box.style.background = 'rgba(55,148,255,0.07)'
       box.style.borderRadius = '4px'
       box.style.pointerEvents = 'none'
       box.style.display = 'none'

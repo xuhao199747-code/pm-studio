@@ -111,8 +111,8 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
         target: key(edge.to),
         label: edge.label,
         markerEnd: { type: MarkerType.ArrowClosed },
-        style: { stroke: dimmed ? '#333a47' : '#596273' },
-        labelStyle: { fill: '#8a94a6', fontSize: 10 }
+        style: { stroke: dimmed ? '#3a3a3a' : '#5a5a5a' },
+        labelStyle: { fill: '#9d9d9d', fontSize: 10 }
       })
     }
 
@@ -138,8 +138,8 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
       type: 'smoothstep',
       label: '下一段',
       markerEnd: { type: MarkerType.ArrowClosed },
-      style: { stroke: '#4a5364', strokeDasharray: '5 5' },
-      labelStyle: { fill: '#7f8999', fontSize: 10 }
+      style: { stroke: '#4a4a4a', strokeDasharray: '5 5' },
+      labelStyle: { fill: '#8a8a8a', fontSize: 10 }
     })
   }
 
@@ -192,7 +192,6 @@ function OverviewView({
           className={data.dimmed ? 'flow-lane dimmed' : 'flow-lane'}
           onClick={() => onOpenFlow(data.flowId)}
         >
-          <span className="flow-lane-id">{data.flowId}</span>
           <span className="flow-lane-title">{data.label}</span>
           <span className="flow-lane-count">{data.stepCount} 步</span>
         </button>
