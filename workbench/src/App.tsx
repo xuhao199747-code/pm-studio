@@ -1077,7 +1077,7 @@ export default function App() {
       setFlowView('flow')
       setSelection(next)
       writeHashSelection(next)
-      if (!keepTab) setRightTab('prd')
+      if (!keepTab && rightTab !== 'flow') setRightTab('prd')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
       postLink(
@@ -1088,7 +1088,7 @@ export default function App() {
         focusNext.current = false
       }, 900)
     },
-    [feature, flash, flows, postLink]
+    [feature, flash, flows, postLink, rightTab]
   )
 
   const openFromAnchor = useCallback(

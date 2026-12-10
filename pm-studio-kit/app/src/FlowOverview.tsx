@@ -38,8 +38,9 @@ type OverviewNode = Node<OverviewNodeData, 'overviewNode' | 'laneLabel'>
 function buildOverview(flows: FlowDoc[], activeFlowId: string) {
   const nodes: OverviewNode[] = []
   const edges: Edge[] = []
-  const lanes: { flowId: string; first?: string; last?: string }[] = []
+  const nodeKey = (flowId: string, nodeId: string) => `${flowId}::${nodeId}`
   let cursorY = 0
+  let previousFeature = ''
 
   for (const flow of flows) {
     if (!flow.nodes.length) continue
@@ -66,7 +67,6 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
     const minY = Math.min(...laid.map((item) => item.y))
     const maxY = Math.max(...laid.map((item) => item.y))
     const dimmed = Boolean(activeFlowId) && activeFlowId !== flow.id
-    const key = (id: string) => `${flow.id}::${id}`
 
     nodes.push({
       id: `lane-${flow.id}`,
@@ -87,7 +87,7 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
 
     for (const item of laid) {
       nodes.push({
-        id: key(item.node.id),
+        id: nodeKey(flow.id, item.node.id),
         type: 'overviewNode',
         position: {
           x: item.x - minX + 30,
@@ -107,8 +107,8 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
     for (const edge of flow.edges) {
       edges.push({
         id: `${flow.id}-${edge.from}-${edge.to}`,
-        source: key(edge.from),
-        target: key(edge.to),
+        source: nodeKey(flow.id, edge.from),
+        target: nodeKey(flow.id, edge.to),
         label: edge.label,
         markerEnd: { type: MarkerType.ArrowClosed },
         style: { stroke: dimmed ? '#3a3a3a' : '#5a5a5a' },
@@ -116,31 +116,11 @@ function buildOverview(flows: FlowDoc[], activeFlowId: string) {
       })
     }
 
-    const sorted = [...laid].sort((a, b) => a.y - b.y)
-    lanes.push({
-      flowId: flow.id,
-      first: sorted[0] ? key(sorted[0].node.id) : undefined,
-      last: sorted.length
-        ? key(sorted[sorted.length - 1].node.id)
-        : undefined
-    })
-    cursorY += maxY - minY + NODE_HEIGHT + LANE_GAP
-  }
-
-  for (let index = 1; index < lanes.length; index += 1) {
-    const from = lanes[index - 1].last
-    const to = lanes[index].first
-    if (!from || !to) continue
-    edges.push({
-      id: `link-${lanes[index - 1].flowId}-${lanes[index].flowId}`,
-      source: from,
-      target: to,
-      type: 'smoothstep',
-      label: '下一段',
-      markerEnd: { type: MarkerType.ArrowClosed },
-      style: { stroke: '#4a4a4a', strokeDasharray: '5 5' },
-      labelStyle: { fill: '#8a8a8a', fontSize: 10 }
-    })
+    const feature = flow.feature || ''
+    const groupGap =
+      previousFeature && feature !== previousFeature ? 40 : 0
+    cursorY += groupGap + maxY - minY + NODE_HEIGHT + LANE_GAP
+    previousFeature = feature
   }
 
   return { nodes, edges }
@@ -179,6 +159,9 @@ function OverviewView({
           <span className="flow-node-kind">
             {kindLabel(String(data.kind || 'action'))}
           </span>
+          {data.subflow && (
+            <span className="flow-node-subflow">→ {data.subflow}</span>
+          )}
           <Handle
             type="source"
             position={Position.Bottom}

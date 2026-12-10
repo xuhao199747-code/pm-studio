@@ -1531,6 +1531,12 @@ textarea {
   letter-spacing: 0.3px;
 }
 
+.flow-node-subflow {
+  font-size: 9px;
+  color: #8ab4f8;
+  letter-spacing: 0.02em;
+}
+
 .flow-node-kind-select {
   width: 84px;
   border: 1px solid transparent;

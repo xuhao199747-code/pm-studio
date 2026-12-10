@@ -14,9 +14,16 @@
         },
         {
           "id": "m2",
-          "name": "新建或打开工单",
+          "name": "新建工单",
           "type": "action",
-          "anchors": ["btn-new-ticket", "ticket-row-TK-20261205-0001"],
+          "anchors": ["btn-new-ticket"],
+          "subflow": "FLOW-004"
+        },
+        {
+          "id": "m2b",
+          "name": "打开工单",
+          "type": "action",
+          "anchors": ["ticket-row-TK-20261205-0001"],
           "subflow": "FLOW-003"
         },
         {
@@ -49,8 +56,10 @@
         }
       ],
       "edges": [
-        { "from": "m1", "to": "m2", "label": "进入" },
-        { "from": "m2", "to": "m3", "label": "受理" },
+        { "from": "m1", "to": "m2", "label": "新建" },
+        { "from": "m1", "to": "m2b", "label": "打开" },
+        { "from": "m2", "to": "m2b", "label": "创建成功" },
+        { "from": "m2b", "to": "m3", "label": "受理" },
         { "from": "m3", "to": "m4", "label": "处理" },
         { "from": "m4", "to": "m5", "label": "待确认" },
         { "from": "m5", "to": "m6", "label": "关闭" }
@@ -134,11 +143,18 @@
           "name": "打开详情抽屉",
           "type": "page",
           "anchors": ["ticket-detail", "detail-status"]
+        },
+        {
+          "id": "r4",
+          "name": "提示无查看权限",
+          "type": "feedback",
+          "anchors": ["ticket-table"]
         }
       ],
       "edges": [
         { "from": "r1", "to": "r2", "label": "点击" },
-        { "from": "r2", "to": "r3", "label": "有权限" }
+        { "from": "r2", "to": "r3", "label": "有权限" },
+        { "from": "r2", "to": "r4", "label": "无权限" }
       ]
     },
     {
