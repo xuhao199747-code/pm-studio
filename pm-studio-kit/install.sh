@@ -152,12 +152,13 @@ if command -v node >/dev/null 2>&1; then
   [ -n "$EFFECTIVE_PORT" ] || EFFECTIVE_PORT="$REVIEW_PORT"
 fi
 
-echo "安装完成。只记一个地址："
-echo "  http://127.0.0.1:$EFFECTIVE_PORT/"
+echo "安装完成。"
+echo "  后台评审服务（不要给用户）：http://127.0.0.1:$EFFECTIVE_PORT/"
+echo "  唯一交付地址（项目 dev 地址）：$EFFECTIVE_TARGET"
 echo ""
 echo "接下来："
-echo "  1. 先启动项目 dev server（${EFFECTIVE_TARGET}，内部地址，不要当交付地址）"
-echo "  2. 双击项目根目录的「启动评审.command」"
-echo "  3. 打开上面的评审入口；右下角「评」就在这个入口里"
+echo "  1. 双击项目根目录的「启动评审.command」，让后台服务保持运行"
+echo "  2. 在项目里注入 pm-launcher.js（仅开发环境，见 skill 的 references/embed.md）"
+echo "  3. 打开 ${EFFECTIVE_TARGET}，右下角出现「评」才算接好"
 echo ""
 echo "端口不同改 .pm-studio/config.json 的 target / port 两行。"
