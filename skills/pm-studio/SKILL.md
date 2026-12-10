@@ -21,7 +21,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.4.4`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.4.5`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash
@@ -49,7 +49,7 @@ multica skill import \
    `install.sh <项目根目录> <dev server 地址>`。它只覆盖 `.pm-studio/app`，
    保留 `.pm/` 和 `.pm-studio/config.json`。
 3. 验证：
-   - `SKILL.md` 里写 `当前版本：2.4.4`；
+   - `SKILL.md` 里写 `当前版本：2.4.5`；
    - 安装脚本最后只打印一个评审入口地址；
    - 直接打开 `/__pm/` 会回到评审入口。
 
