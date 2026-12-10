@@ -46,12 +46,17 @@ import {
 type RightTab = 'prd' | 'flow' | 'fields' | 'capabilities' | 'changes'
 type WorkMode = 'edit' | 'review'
 
-const FLOW_GROUPS: { key: string; label: string }[] = [
-  { key: 'main', label: '主流程' },
-  { key: 'list', label: '列表页' },
-  { key: 'create', label: '新建' },
-  { key: 'detail', label: '详情' }
-]
+const FLOW_GROUP_LABELS: Record<string, string> = {
+  main: '主流程',
+  list: '列表页',
+  create: '新建',
+  detail: '详情',
+  other: '其他'
+}
+
+function flowGroupLabel(key: string): string {
+  return FLOW_GROUP_LABELS[key] || key
+}
 
 function flowIdForPrd(prd: CatalogPrd, flows: FlowDoc[]): string {
   if (prd.flowId && flows.some((flow) => flow.id === prd.flowId)) {
@@ -380,16 +385,27 @@ export default function App() {
     [activeFlowId, flows]
   )
   const flowGroups = useMemo(() => {
-    const known = new Set(FLOW_GROUPS.map((group) => group.key))
-    const groups = FLOW_GROUPS.map((group) => ({
-      ...group,
-      flows: flows.filter((item) => (item.feature || 'other') === group.key)
-    })).filter((group) => group.flows.length > 0)
-    const rest = flows.filter(
-      (item) => !known.has(item.feature || 'other')
-    )
-    if (rest.length) groups.push({ key: 'other', label: '其他', flows: rest })
-    return groups
+    const order: string[] = []
+    const grouped = new Map<string, FlowDoc[]>()
+    for (const item of flows) {
+      const key = item.feature || 'other'
+      const bucket = grouped.get(key)
+      if (bucket) {
+        bucket.push(item)
+      } else {
+        grouped.set(key, [item])
+        order.push(key)
+      }
+    }
+    if (order.indexOf('main') > 0) {
+      order.splice(order.indexOf('main'), 1)
+      order.unshift('main')
+    }
+    return order.map((key) => ({
+      key,
+      label: flowGroupLabel(key),
+      flows: grouped.get(key) || []
+    }))
   }, [flows])
   const flow = activeFlow
   const fieldFunction = useMemo(() => {
