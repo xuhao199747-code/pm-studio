@@ -1618,7 +1618,17 @@ export default function App() {
                     <div className="prd-row">
                       <button
                         className={active ? 'chapter active' : 'chapter'}
-                        onClick={() => selectPrd(category.id, prd)}
+                        onClick={() => {
+                          selectPrd(category.id, prd)
+                          const targetFlowId =
+                            prd.feature === feature
+                              ? flowIdForPrd(prd, flows)
+                              : ''
+                          if (targetFlowId) {
+                            setActiveFlowId(targetFlowId)
+                            setFlowView('flow')
+                          }
+                        }}
                         title={
                           prd.demo
                             ? `原型：${prd.demo.route || '/'}${
