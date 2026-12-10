@@ -1,74 +1,112 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-  <title id="title">PM Studio：把一句话需求变成可评审的 PRD、流程、字段和变更清单</title>
-  <desc id="desc">左侧是 PM Studio 的名称与一句话价值；右侧是 .pm 文件夹中的 prd.md、flows.json、fields.json、changes.md，以及一条由提交、校验、受理组成的流程。</desc>
+  <title id="title">PM Studio：把 PRD 库、流程图、字段和变更接到你的项目里</title>
+  <desc id="desc">左侧是 PM Studio 的名称和价值；右侧是评审界面示意：左边 PRD 库，中间你的项目页面，右边流程画布，右下角一个「评」按钮。</desc>
 
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="0" stop-color="#080D18"/>
       <stop offset="1" stop-color="#0E1728"/>
     </linearGradient>
-    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
-      <circle cx="1.5" cy="1.5" r="1.5" fill="#26344D"/>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F6DF6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#2F6DF6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111B2E"/>
+      <stop offset="1" stop-color="#0C1424"/>
+    </linearGradient>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#24324A"/>
     </pattern>
   </defs>
 
   <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="360" rx="24" fill="url(#glow)"/>
 
-  <g id="title-block">
-    <text x="64" y="78" fill="#7FA8FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" letter-spacing="2">PM STUDIO · ONE SKILL</text>
+  <g id="copy">
+    <text x="64" y="72" fill="#7FA8FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" letter-spacing="2.4">PM STUDIO · SKILL + REVIEW KIT</text>
 
-    <text x="64" y="146" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="56" font-weight="700">把一句话需求</text>
-    <text x="64" y="210" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="56" font-weight="700">变成一套能评审的文档</text>
+    <text x="64" y="134" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="42" font-weight="700">PRD 库、流程图、字段和变更</text>
+    <text x="64" y="190" fill="#F4F7FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="42" font-weight="700">接到你正在做的项目里</text>
 
-    <text x="64" y="258" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="23">PRD · 流程 · 字段 · 变更，</text>
-    <text x="64" y="290" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="23">落在同一个 <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#DCE6F5">.pm</tspan> 文件夹里。</text>
+    <text x="64" y="240" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21">右下角一个「评」按钮，打开就是评审界面。</text>
+    <text x="64" y="270" fill="#9FB0CC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="21">不包含假 Demo，打开的就是你的项目。</text>
 
-    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#8FA1BF">
-      <rect x="64" y="310" width="104" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
-      <text x="82" y="329">ONE SKILL</text>
-      <rect x="180" y="310" width="150" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
-      <text x="198" y="329">MARKDOWN + JSON</text>
-      <rect x="342" y="310" width="124" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
-      <text x="360" y="329">LOCAL-FIRST</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#8FA1BF">
+      <rect x="64" y="300" width="118" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="82" y="319">SKILL + KIT</text>
+      <rect x="194" y="300" width="104" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="212" y="319">NO DEMO</text>
+      <rect x="310" y="300" width="126" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="328" y="319">LOCAL-FIRST</text>
+      <rect x="448" y="300" width="104" height="28" rx="14" fill="#111C2F" stroke="#24324A"/>
+      <text x="466" y="319">NODE 18+</text>
     </g>
   </g>
 
-  <g id="project-proof">
-    <rect x="744" y="40" width="392" height="280" rx="20" fill="#0F1829" stroke="#24324A" stroke-width="1.5"/>
-    <rect x="760" y="56" width="360" height="248" rx="14" fill="url(#dots)" opacity="0.35"/>
+  <g id="mock-workbench">
+    <rect x="676" y="34" width="464" height="292" rx="18" fill="url(#panel)" stroke="#24324A" stroke-width="1.5"/>
 
-    <text x="768" y="84" fill="#8FA1BF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15">.pm/features/F-2026-1205-ticket</text>
-
-    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#DCE6F5">
-      <rect x="768" y="110" width="10" height="10" rx="3" fill="#4C8DFF"/>
-      <text x="790" y="121">prd.md</text>
-
-      <rect x="768" y="140" width="10" height="10" rx="3" fill="#F5A524"/>
-      <text x="790" y="151">flows.json</text>
-
-      <rect x="768" y="170" width="10" height="10" rx="3" fill="#34D399"/>
-      <text x="790" y="181">fields.json</text>
-
-      <rect x="768" y="200" width="10" height="10" rx="3" fill="#A78BFA"/>
-      <text x="790" y="211">changes.md</text>
+    <g id="titlebar">
+      <circle cx="696" cy="54" r="4" fill="#3A4C6A"/>
+      <circle cx="710" cy="54" r="4" fill="#3A4C6A"/>
+      <circle cx="724" cy="54" r="4" fill="#3A4C6A"/>
+      <text x="744" y="59" fill="#8FA1BF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">评审模式 · 你的项目</text>
+      <text x="1092" y="59" fill="#4F6382" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11">关闭</text>
+      <path d="M684 70 H1132" stroke="#1C2940" stroke-width="1"/>
     </g>
 
-    <text x="768" y="242" fill="#8FA1BF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">FLOW-002 · 新建工单</text>
-
-    <g id="mini-flow">
-      <rect x="768" y="254" width="76" height="30" rx="8" fill="#111C2F" stroke="#2B3B57"/>
-      <text x="806" y="274" text-anchor="middle" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">提交</text>
-
-      <rect x="858" y="254" width="76" height="30" rx="8" fill="#1F1A10" stroke="#F5A524"/>
-      <text x="896" y="274" text-anchor="middle" fill="#F7C46C" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">校验</text>
-
-      <rect x="948" y="254" width="76" height="30" rx="8" fill="#111C2F" stroke="#2B3B57"/>
-      <text x="986" y="274" text-anchor="middle" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="16">受理</text>
-
-      <path d="M844 269 H858" stroke="#3B4F70" stroke-width="1.5"/>
-      <path d="M934 269 H948" stroke="#3B4F70" stroke-width="1.5"/>
-      <path d="M855 266 L861 269 L855 272 Z" fill="#3B4F70"/>
-      <path d="M945 266 L951 269 L945 272 Z" fill="#3B4F70"/>
+    <g id="prd-library">
+      <text x="692" y="92" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" font-weight="600">PRD 库</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="10" fill="#8194B3">
+        <text x="692" y="116">工单服务</text>
+        <rect x="688" y="124" width="104" height="22" rx="6" fill="#162646" stroke="#2F6DF6"/>
+        <text x="696" y="139" fill="#DCE6F5">简易工单</text>
+        <text x="704" y="158">新建工单</text>
+        <text x="704" y="174">详情页</text>
+        <text x="692" y="198">活动运营</text>
+        <text x="704" y="216">活动列表</text>
+        <text x="704" y="232">活动导出</text>
+      </g>
     </g>
+
+    <g id="project-page">
+      <rect x="800" y="82" width="200" height="158" rx="8" fill="#0A101C" stroke="#1C2940"/>
+      <text x="812" y="102" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11" font-weight="600">你的项目页面</text>
+      <rect x="812" y="112" width="176" height="14" rx="4" fill="#162033"/>
+      <rect x="812" y="134" width="176" height="18" rx="4" fill="#111827" stroke="#1C2940"/>
+      <g fill="#22314A">
+        <rect x="812" y="160" width="176" height="10" rx="3"/>
+        <rect x="812" y="176" width="176" height="10" rx="3"/>
+        <rect x="812" y="192" width="176" height="10" rx="3"/>
+      </g>
+      <rect x="916" y="208" width="72" height="18" rx="5" fill="#2F6DF6"/>
+      <text x="952" y="220" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="9">新建记录</text>
+
+      <circle cx="976" cy="270" r="17" fill="#2F6DF6"/>
+      <text x="976" y="276" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15" font-weight="600">评</text>
+    </g>
+
+    <g id="flow-canvas">
+      <text x="1014" y="92" fill="#DCE6F5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" font-weight="600">流程</text>
+      <g font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="10">
+        <rect x="1014" y="104" width="100" height="28" rx="6" fill="#111C2F" stroke="#2B3B57"/>
+        <text x="1064" y="122" text-anchor="middle" fill="#DCE6F5">进入列表</text>
+        <path d="M1064 132 V144" stroke="#3B4F70"/>
+        <path d="M1061 142 L1064 148 L1067 142 Z" fill="#3B4F70"/>
+        <rect x="1014" y="148" width="100" height="28" rx="6" fill="#1F1A10" stroke="#F5A524"/>
+        <text x="1064" y="166" text-anchor="middle" fill="#F7C46C">新建记录</text>
+        <path d="M1064 176 V188" stroke="#3B4F70"/>
+        <path d="M1061 186 L1064 192 L1067 186 Z" fill="#3B4F70"/>
+        <rect x="1014" y="192" width="100" height="28" rx="6" fill="#111C2F" stroke="#2B3B57"/>
+        <text x="1064" y="210" text-anchor="middle" fill="#DCE6F5">校验与提交</text>
+        <path d="M1064 220 V232" stroke="#3B4F70"/>
+        <path d="M1061 230 L1064 236 L1067 230 Z" fill="#3B4F70"/>
+        <rect x="1014" y="236" width="100" height="28" rx="6" fill="#0F241C" stroke="#34D399"/>
+        <text x="1064" y="254" text-anchor="middle" fill="#7BE3B0">受理完成</text>
+      </g>
+    </g>
+
+    <text x="692" y="312" fill="#5F7394" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="10">不包含 Demo · 打开的就是你的项目</text>
   </g>
 </svg>

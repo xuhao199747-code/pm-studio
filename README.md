@@ -8,9 +8,29 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/xuhao199747-code/pm-studio/releases/latest">
+    <img src="https://img.shields.io/badge/下载-安装包-2f6df6?style=for-the-badge" alt="下载安装包">
+  </a>
+  <a href="#三步接入">
+    <img src="https://img.shields.io/badge/查看-接入文档-111827?style=for-the-badge" alt="查看接入文档">
+  </a>
+  <a href="#skill-怎么装">
+    <img src="https://img.shields.io/badge/导入-Skill-34D399?style=for-the-badge" alt="导入 Skill">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/xuhao199747-code/pm-studio?style=flat-square&label=release" alt="release">
+  <img src="https://img.shields.io/github/license/xuhao199747-code/pm-studio?style=flat-square" alt="license">
+  <img src="https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square&logo=node.js&logoColor=white" alt="node">
+  <img src="https://img.shields.io/badge/demo-不含-ff6b6b?style=flat-square" alt="no demo">
+</p>
+
+<p align="center">
+  <a href="#这是什么">这是什么</a> ·
   <a href="#三步接入">三步接入</a> ·
-  <a href="#下载">下载</a> ·
   <a href="#skill-怎么装">Skill</a> ·
+  <a href="#常见问题">常见问题</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="LICENSE">License</a>
 </p>
@@ -26,11 +46,25 @@ PM Studio 是一套本地评审套件，由两部分组成：
 
 两个都装，才是完整的一套。**只装 Skill 不会自动出现界面。**
 
+## 适合谁
+
+- 产品经理：想把 PRD、流程、字段、变更放在一个地方评审，不想再拼在线文档。
+- 独立开发者 / 小团队：项目还在本地开发，但希望需求文档和页面能对得上。
+- 用 Codex / Claude Code / Multica 的人：已经让 AI 写文档，只差一个能点开的界面。
+
+**不适合**：想直接部署到线上给外部客户看；项目没有本地 dev server；只想让 AI 输出一份 Word / Markdown。最后一种只装 Skill 就够了。
+
 ## 看一眼
 
-![评审界面：左侧 PRD 库，右侧流程画布](./pm-studio-kit/screenshots/02-review-open-prd.png)
+<p align="center">
+  <img src="./assets/readme/review.gif" width="100%" alt="PM Studio 评审界面演示：PRD 库、流程画布、P 定位、字段和变更">
+</p>
 
-![点页面元素上的 P，右侧定位到对应 PRD 和流程步骤](./pm-studio-kit/screenshots/04-p-locate.png)
+> 截图里的中间页面是测试用假项目，只用来说明界面；交付包不包含它。
+
+| 左边：PRD 库 | 右边：流程画布 | 页面：P 定位 |
+| --- | --- | --- |
+| 分类 → PRD → 功能点，点一下整份文档和流程一起切换。 | 节点可拖动、连线、改名，改动自动写回 `flows.json`。 | 点页面元素上的 P，右侧跳到对应 PRD 和流程步骤。 |
 
 ## 三步接入
 
@@ -163,20 +197,59 @@ cp -R skills/pm-studio ~/.codex/skills/
 - 不做静态部署：`vite build` 产物不带 `.pm` 数据，也不代理目标项目。
 - 不生成项目的业务页面。
 
+## 常见问题
+
+<details>
+<summary>只装 Skill，为什么没有界面？</summary>
+
+Skill 是给 AI 看的写作规范，只负责产出 `.pm/` 里的文档和 JSON。左侧 PRD 库、右侧流程画布和「评」按钮在 `pm-studio-kit/app/` 里，需要单独安装。
+</details>
+
+<details>
+<summary>打开项目自己的地址，为什么没有「评」？</summary>
+
+「评」只会注入到评审入口 `http://127.0.0.1:5174/`。打开项目自己的地址不会经过评审壳，所以看不到。先启动项目 dev server，再打开评审入口。
+</details>
+
+<details>
+<summary>我的项目不是 5173 端口怎么办？</summary>
+
+打开 `<项目>/.pm-studio/config.json`，把 `"target"` 改成你的 dev server 地址；评审入口端口冲突就改 `"port"`。
+</details>
+
+<details>
+<summary>页面元素上没有 P？</summary>
+
+P 需要两个条件：元素上有 `data-pm-id="..."`，并且 `.pm/catalog.json` 的 `anchors` 里写了同一个值。没有映射的元素不会显示 P。
+</details>
+
+<details>
+<summary>能不能部署到线上？</summary>
+
+当前版本是本地评审工具，不支持静态部署和跨域 iframe。`vite build` 产物不带 `.pm` 数据，也不代理目标项目。
+</details>
+
+<details>
+<summary>重新安装会不会覆盖我的 PRD？</summary>
+
+不会。安装脚本只在 `.pm` 不存在时放示例数据，不覆盖已有 `.pm`；已有 `.pm-studio/config.json` 也会保留。
+</details>
+
 ## 仓库结构
 
 ```text
 pm-studio/
-├ pm-studio-kit/              ← 给别人用的完整套件（不含 Demo）
-│ ├ app/                      评审壳
-│ ├ skill/pm-studio/          可直接导入的 Skill
-│ ├ seed/.pm/                 空项目种子
+├ 📦 pm-studio-kit/           ← 给别人用的完整套件（不含 Demo）
+│ ├ 🖥️ app/                   评审壳
+│ ├ 🧠 skill/pm-studio/       可直接导入的 Skill
+│ ├ 🌱 seed/.pm/              空项目种子
+│ ├ 🖼️ screenshots/           界面截图
 │ ├ install.sh
 │ ├ install.command
 │ └ 启动评审.command
-├ skills/pm-studio/           Skill 源文件
-├ workbench/                  开发用实验台，含假 Demo，不随套件发布
-├ assets/readme/              README 视觉资产
+├ 🧠 skills/pm-studio/        Skill 源文件
+├ 🧪 workbench/               开发用实验台，含假 Demo，不随套件发布
+├ 🎨 assets/readme/           README 视觉资产
 ├ CHANGELOG.md
 └ LICENSE
 ```
