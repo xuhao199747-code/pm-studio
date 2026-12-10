@@ -52,6 +52,8 @@ const URL_TARGET = PARAMS.get('target')
 const EMBED = PARAMS.get('embed') === '1'
 const DEV = Boolean((import.meta as any).env?.DEV)
 
+if (!EMBED) window.location.replace('/')
+
 interface Rect {
   left: number
   top: number
@@ -1363,7 +1365,7 @@ export default function App() {
       )
       return
     }
-    window.location.href = demoSource
+    window.location.href = '/'
   }
 
   return (
@@ -1424,7 +1426,7 @@ export default function App() {
             </button>
           </div>
           <button className="close-review" onClick={closeReview}>
-            {EMBED ? '关闭' : '去 Demo'}
+            {EMBED ? '关闭' : '去评审入口'}
           </button>
         </div>
       </header>
