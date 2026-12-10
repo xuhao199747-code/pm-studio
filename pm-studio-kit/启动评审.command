@@ -72,7 +72,7 @@ PORT="$(
   fi
 ) &
 
-echo "启动后浏览器会自动打开评审入口：http://127.0.0.1:$PORT/"
+echo "后台评审服务：http://127.0.0.1:$PORT/（自检页，不要给用户）"
 echo "先确认目标项目的 dev server 已经启动。关掉这个窗口或按 Ctrl+C 停止。"
 echo ""
 cd "$APP_DIR"

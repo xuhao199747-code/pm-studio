@@ -1426,7 +1426,7 @@ export default function App() {
             </button>
           </div>
           <button className="close-review" onClick={closeReview}>
-            {EMBED ? '关闭' : '去评审入口'}
+            {EMBED ? '关闭' : '打开自检页'}
           </button>
         </div>
       </header>
