@@ -21,7 +21,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.4.2`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.4.3`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash
@@ -49,7 +49,7 @@ multica skill import \
    `install.sh <项目根目录> <dev server 地址>`。它只覆盖 `.pm-studio/app`，
    保留 `.pm/` 和 `.pm-studio/config.json`。
 3. 验证：
-   - `SKILL.md` 里写 `当前版本：2.4.2`；
+   - `SKILL.md` 里写 `当前版本：2.4.3`；
    - 安装脚本最后只打印一个评审入口地址；
    - 直接打开 `/__pm/` 会回到评审入口。
 
@@ -69,7 +69,10 @@ git clone --depth 1 https://github.com/xuhao199747-code/pm-studio.git /tmp/pm-st
 ```
 
 3. 启动项目 dev server，再双击项目根目录的 `启动评审.command`。
-4. 只把评审入口交给用户：`http://127.0.0.1:<评审端口>/`（默认 `5174`）。
+4. 只把评审入口交给用户：`http://127.0.0.1:<评审端口>/`（默认 `5174`，被占用会自动顺延，以安装脚本打印为准）。
+
+判断标准只有一个：打开后右下角有「评」，点进去能看 PRD，点「关闭」能退出。
+不是项目原地址，也不是 `/__pm/`。
 
 地址只给一个。项目自己的 dev server 地址和 `http://127.0.0.1:<评审端口>/__pm/`
 都是内部地址，不要写进交付说明；`/__pm/` 直接打开也会自动回到评审入口。
@@ -271,8 +274,8 @@ git clone --depth 1 https://github.com/xuhao199747-code/pm-studio.git /tmp/pm-st
 2. 这次产出了哪几个文件；装了评审界面时，只给一个评审入口 `http://127.0.0.1:<评审端口>/`；
 3. 哪些是待确认。
 
-交付地址只有一个：评审入口。不要同时给项目 dev server 地址、`/__pm/` 工作台地址
-或第二个端口。
+交付地址只有一个：右下角带「评」的评审入口。不要同时给项目 dev server 地址、
+`/__pm/` 工作台地址或第二个端口。
 
 定稿时各存一份快照，只增不改：
 

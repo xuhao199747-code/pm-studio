@@ -22,6 +22,21 @@ fi
 PROJECT="$(cd "$PROJECT" && pwd)"
 TARGET_URL="${2:-${PM_TARGET:-http://127.0.0.1:5173}}"
 REVIEW_PORT="${PM_PORT:-5174}"
+if [ -z "${PM_PORT:-}" ]; then
+  case "$TARGET_URL" in
+    *:5174|*:5174/*) REVIEW_PORT=5175 ;;
+  esac
+fi
+
+port_in_use() {
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  elif command -v nc >/dev/null 2>&1; then
+    nc -z 127.0.0.1 "$1" >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
 
 echo "安装 PM Studio 到：$PROJECT"
 echo "目标 dev server：$TARGET_URL"
@@ -83,6 +98,16 @@ fi
 
 CONFIG_FILE="$PROJECT/.pm-studio/config.json"
 if [ ! -f "$CONFIG_FILE" ]; then
+  if [ -z "${PM_PORT:-}" ]; then
+    while port_in_use "$REVIEW_PORT"; do
+      NEXT_PORT=$((REVIEW_PORT + 1))
+      if [ "$NEXT_PORT" -gt 5274 ]; then
+        break
+      fi
+      echo "评审端口 $REVIEW_PORT 已被占用，改用 $NEXT_PORT"
+      REVIEW_PORT="$NEXT_PORT"
+    done
+  fi
   cat > "$CONFIG_FILE" <<EOF
 {
   "projectRoot": "..",

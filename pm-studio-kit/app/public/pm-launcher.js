@@ -34,6 +34,21 @@
     attr('data-feature', '') || remembered || ''
   var base = workbenchBase()
   var positionKey = 'pm.launcher.position'
+  var BALL_SIZE = 46
+  var EDGE = 8
+
+  function clampNumber(value, min, max) {
+    return Math.max(min, Math.min(max, value))
+  }
+
+  function clampPosition(right, bottom) {
+    var maxRight = Math.max(EDGE, window.innerWidth - BALL_SIZE - EDGE)
+    var maxBottom = Math.max(EDGE, window.innerHeight - BALL_SIZE - EDGE)
+    return {
+      right: Math.round(clampNumber(right, EDGE, maxRight)),
+      bottom: Math.round(clampNumber(bottom, EDGE, maxBottom))
+    }
+  }
 
   var ball = document.createElement('button')
   ball.type = 'button'
@@ -66,14 +81,40 @@
   try {
     var saved = JSON.parse(window.localStorage.getItem(positionKey) || 'null')
     if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
-      ball.style.right = saved.right + 'px'
-      ball.style.bottom = saved.bottom + 'px'
+      var restored = clampPosition(saved.right, saved.bottom)
+      ball.style.right = restored.right + 'px'
+      ball.style.bottom = restored.bottom + 'px'
     }
   } catch (err) {
     /* ignore broken saved position */
   }
 
   document.body.appendChild(ball)
+
+  function keepOnScreen() {
+    var dragged =
+      ball.style.left &&
+      ball.style.left !== 'auto' &&
+      ball.style.top &&
+      ball.style.top !== 'auto'
+    if (dragged) {
+      var maxLeft = Math.max(EDGE, window.innerWidth - BALL_SIZE - EDGE)
+      var maxTop = Math.max(EDGE, window.innerHeight - BALL_SIZE - EDGE)
+      ball.style.left =
+        Math.round(clampNumber(parseFloat(ball.style.left) || EDGE, EDGE, maxLeft)) + 'px'
+      ball.style.top =
+        Math.round(clampNumber(parseFloat(ball.style.top) || EDGE, EDGE, maxTop)) + 'px'
+      return
+    }
+    var pos = clampPosition(
+      parseFloat(ball.style.right) || 28,
+      parseFloat(ball.style.bottom) || 28
+    )
+    ball.style.right = pos.right + 'px'
+    ball.style.bottom = pos.bottom + 'px'
+  }
+
+  window.addEventListener('resize', keepOnScreen)
 
   var overlay = null
   var frame = null
@@ -159,10 +200,6 @@
     window.removeEventListener('keydown', onKey)
   }
 
-  function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value))
-  }
-
   ball.addEventListener('pointerdown', function (event) {
     event.preventDefault()
     var rect = ball.getBoundingClientRect()
@@ -183,8 +220,16 @@
     var dy = event.clientY - drag.startY
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true
     if (!drag.moved) return
-    var left = clamp(event.clientX - drag.offsetX, 8, window.innerWidth - 54)
-    var top = clamp(event.clientY - drag.offsetY, 8, window.innerHeight - 54)
+    var left = clampNumber(
+      event.clientX - drag.offsetX,
+      EDGE,
+      window.innerWidth - BALL_SIZE - EDGE
+    )
+    var top = clampNumber(
+      event.clientY - drag.offsetY,
+      EDGE,
+      window.innerHeight - BALL_SIZE - EDGE
+    )
     ball.style.left = left + 'px'
     ball.style.top = top + 'px'
     ball.style.right = 'auto'
@@ -199,12 +244,14 @@
     if (moved) {
       suppressClick = true
       var rect = ball.getBoundingClientRect()
-      var right = Math.round(window.innerWidth - rect.right)
-      var bottom = Math.round(window.innerHeight - rect.bottom)
+      var pos = clampPosition(
+        window.innerWidth - rect.right,
+        window.innerHeight - rect.bottom
+      )
       try {
         window.localStorage.setItem(
           positionKey,
-          JSON.stringify({ right: right, bottom: bottom })
+          JSON.stringify(pos)
         )
       } catch (err) {
         /* ignore storage failures */
