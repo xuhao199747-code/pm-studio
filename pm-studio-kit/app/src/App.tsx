@@ -42,7 +42,7 @@ import {
   trashPath
 } from './pm'
 
-type RightTab = 'prd' | 'flow' | 'fields' | 'changes'
+type RightTab = 'prd' | 'flow' | 'fields' | 'capabilities' | 'changes'
 type WorkMode = 'edit' | 'review'
 
 const DEFAULT_FEATURE = 'current'
@@ -1746,6 +1746,7 @@ export default function App() {
                 ['prd', 'PRD'],
                 ['flow', '流程'],
                 ['fields', '字段'],
+                ['capabilities', '元素能力'],
                 ['changes', '变更']
               ] as [RightTab, string][]
             ).map(([key, label]) => (
@@ -1822,17 +1823,6 @@ export default function App() {
                       </ReactMarkdown>
                     )}
                   </div>
-                )}
-                {!prdEditing && selectedPrd && (
-                  <CapabilityPanel
-                    capabilities={capabilities}
-                    anchors={
-                      activeFunction?.anchors || selectedPrd.anchors || []
-                    }
-                    editable={mode === 'edit' && editable}
-                    open={Boolean(activeFunction)}
-                    onChange={applyCapabilityChange}
-                  />
                 )}
               </div>
             )}
@@ -1937,6 +1927,24 @@ export default function App() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {rightTab === 'capabilities' && (
+              <div className="pane cap-pane">
+                {selectedPrd ? (
+                  <CapabilityPanel
+                    capabilities={capabilities}
+                    anchors={
+                      activeFunction?.anchors || selectedPrd.anchors || []
+                    }
+                    editable={mode === 'edit' && editable}
+                    open={Boolean(activeFunction)}
+                    onChange={applyCapabilityChange}
+                  />
+                ) : (
+                  <p className="cap-empty">左侧选择一份 PRD 后查看元素能力</p>
+                )}
               </div>
             )}
 

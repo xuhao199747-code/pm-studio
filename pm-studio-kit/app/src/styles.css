@@ -523,6 +523,22 @@ textarea {
   padding: 12px 14px;
 }
 
+.cap-pane .cap-panel {
+  max-height: none;
+  margin-top: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.cap-empty {
+  margin: 24px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .prd-pane {
   display: flex;
   flex-direction: column;

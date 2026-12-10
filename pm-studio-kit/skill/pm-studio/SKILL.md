@@ -21,7 +21,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.4.3`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.4.4`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash
@@ -49,7 +49,7 @@ multica skill import \
    `install.sh <项目根目录> <dev server 地址>`。它只覆盖 `.pm-studio/app`，
    保留 `.pm/` 和 `.pm-studio/config.json`。
 3. 验证：
-   - `SKILL.md` 里写 `当前版本：2.4.3`；
+   - `SKILL.md` 里写 `当前版本：2.4.4`；
    - 安装脚本最后只打印一个评审入口地址；
    - 直接打开 `/__pm/` 会回到评审入口。
 
@@ -142,6 +142,8 @@ git clone --depth 1 https://github.com/xuhao199747-code/pm-studio.git /tmp/pm-st
 7. 能力卡改动同时写 `annotations.json` 和 PRD 的 `pm:capabilities` 受控块，两边同步；
    能力表只写元素名称，不写元素 ID 和节点 ID。
 8. 交付只下载一个 MD，包含 PRD 正文、全部流程、字段、变更；不再单独下载交互包。
+9. 右栏固定五个 tab：PRD、流程、字段、元素能力、变更。元素能力独立成 tab，
+   不贴在 PRD 正文底部。
 
 ## 三、开始前只确认三件事
 
