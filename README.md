@@ -276,14 +276,48 @@ npm run dev
 
 ## 更新
 
-GitHub 是唯一真源，Multica 里的是副本。
+GitHub 是唯一真源，Multica 里的是副本。更新分两件事，只做一件会出现「文档是新版、界面是旧版」。
+
+### 1. 更新 Skill
 
 ```bash
 multica skill list --output json          # 找到 pm-studio 的 id
 multica skill refresh <skill-id>          # 从 GitHub 重新拉取
 ```
 
-更新会保留 skill ID 和已绑定的 Agent，只替换内容。每次改动都写进 [`CHANGELOG.md`](CHANGELOG.md)。
+更新会保留 skill ID 和已绑定的 Agent，只替换内容。
+
+不在 Multica 的环境（Codex 本地目录、clone 的仓库、旧 zip）不会自动同步：
+
+```bash
+git -C /path/to/pm-studio pull
+```
+
+然后重新复制 `skills/pm-studio`，或直接用最新套件里的 `pm-studio-kit/skill/pm-studio`。
+
+### 2. 更新评审界面
+
+项目里装过套件的，用最新套件重新跑一次安装脚本：
+
+```bash
+/path/to/pm-studio-kit/install.sh /path/to/your-app http://127.0.0.1:5173
+```
+
+它只覆盖 `<项目>/.pm-studio/app/`，保留 `.pm/` 和 `.pm-studio/config.json`，不会删已生成的 PRD。
+
+### 验证是不是新版
+
+- `SKILL.md` 里写 `当前版本：2.4.2`；
+- 安装脚本最后只打印一个评审入口地址；
+- 直接打开 `http://127.0.0.1:5174/__pm/` 会回到 `http://127.0.0.1:5174/`。
+
+也可以直接对 Agent 说：
+
+```text
+更新 pm-studio：先读 SKILL.md 的「更新」一节，按里面步骤刷新 skill 和项目里的评审界面。
+```
+
+每次改动都写进 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## License
 

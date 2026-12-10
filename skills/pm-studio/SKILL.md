@@ -21,7 +21,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.4.1`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.4.2`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash
@@ -29,24 +29,31 @@ multica skill import \
   --url https://github.com/xuhao199747-code/pm-studio/tree/main/skills/pm-studio
 ```
 
-- 更新：在 Multica 的 Skill 列表里点「更新」，或执行
-
-```bash
-multica skill refresh <skill-id>
-```
-
-Multica 会从上面的 GitHub 地址重新拉取，skill ID 和已绑定的 Agent 都保留。
+- 更新：见下面「更新」一节。Multica 里刷新会保留 skill ID 和已绑定的 Agent。
 
 维护时不要只改 Multica 里的副本。正确顺序是：改本地仓库 → 提交 → 推送 GitHub →
 在 Multica 点更新。这样每次更新都有 Git 记录，也能回退。
 
-### 版本核对（先做）
+## 更新（用户说「更新 pm-studio」时照做）
 
-- 本文件版本是 `2.4.1`，最新版以仓库 `CHANGELOG.md` 的第一条为准。
-- 你读到的版本低于最新版时，先更新再用：
-  - Multica：执行 `multica skill refresh <skill-id>`，或在 Skill 列表点「更新」；
-  - 其他环境：重新拉取 GitHub 的 `skills/pm-studio`，不要用本地 zip、旧缓存或旧会话里的副本。
-- 旧版最典型的两个问题：没有「接入评审界面」这一步；交付时给了多个地址。
+更新分两件事：skill 说明书，和项目里的评审界面。只更新一个，会出现「文档是新版、界面是旧版」。
+
+> 这份说明本身也要是最新版。如果你读到的是旧副本，先按下面第 1 步重新导入一次；从这一版起，用户说「更新 pm-studio」就能照本节自动完成。
+
+1. 更新 skill：
+   - Multica：`multica skill list --output json` 找到 `pm-studio` 的 id，再执行
+     `multica skill refresh <skill-id>`；也可以让用户在 Skill 列表点「更新」。
+   - 其他环境：`git -C <仓库> pull`，或重新拉 GitHub 的 `skills/pm-studio` 覆盖旧副本。
+   - 不会自动推送：每台机器、每个工作区各有一份，必须对那一份执行 refresh 或重新导入。
+2. 更新评审界面（项目里装过才做）：用最新套件重新运行
+   `install.sh <项目根目录> <dev server 地址>`。它只覆盖 `.pm-studio/app`，
+   保留 `.pm/` 和 `.pm-studio/config.json`。
+3. 验证：
+   - `SKILL.md` 里写 `当前版本：2.4.2`；
+   - 安装脚本最后只打印一个评审入口地址；
+   - 直接打开 `/__pm/` 会回到评审入口。
+
+更新不会删除已生成的 PRD：PRD 在 `<项目>/.pm/`，上面的操作都不动它。
 
 ## 前置 · 接入评审界面（首次必做）
 
