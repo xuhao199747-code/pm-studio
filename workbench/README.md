@@ -27,22 +27,41 @@ npm run dev
 
 ## 接真实项目
 
-在真实项目的入口 HTML 里加一个脚本标签，不用改 React 代码：
+把两个静态脚本放进项目的 `public/__pm/`，构建时会原样带到 `dist/__pm/`：
+
+```text
+public/__pm/pm-boot.js
+public/__pm/pm-launcher.js
+```
+
+再在入口 HTML 的 `</body>` 前加两个同源脚本标签，不用改 React 代码：
 
 ```html
+<script src="/__pm/pm-boot.js"></script>
 <script
-  src="http://127.0.0.1:5174/__pm/pm-launcher.js"
+  src="/__pm/pm-launcher.js"
   data-feature="F-2026-1205-ticket"
-  data-workbench="http://127.0.0.1:5174"
 ></script>
 ```
 
-刷新页面后右下角出现「评」。点开时，悬浮球会把当前页面地址作为 `target` 传给评审壳，
-所以不需要再手填地址，也没有「切换」按钮。
+这样构建产物本身就带「评」按钮，不再依赖评审壳往 HTML 里注入。
+两个脚本走同源路径，评审服务没启动时按钮仍在，点开只提示连接失败，不影响 Demo。
 
-本地调试时，评审壳会通过代理把 `pm-boot.js` 注入目标页面。
-真实部署时，评审壳要和 Demo **同域**（例如把 `dist/` 放到站点的 `/__pm/`），
-否则 iframe 跨域，父页面拿不到元素位置；跨域定位方案还没做。
+本地开发由 Vite 把 `/__pm/` 代理到 `127.0.0.1:5174`。生产环境用 Nginx 做同源反代：
+
+```nginx
+location = /__pm/pm-launcher.js { try_files /__pm/pm-launcher.js =404; }
+location = /__pm/pm-boot.js     { try_files /__pm/pm-boot.js =404; }
+location /__pm/ {
+  proxy_pass http://127.0.0.1:5174;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+}
+```
+
+评审服务要和 Demo **同域**，否则 iframe 跨域，父页面拿不到元素位置。
+公网访问时给 `/__pm/` 加 IP 白名单或 basic auth；只读场景可设 `PM_READONLY=1`。
 
 ## 文件在哪
 
