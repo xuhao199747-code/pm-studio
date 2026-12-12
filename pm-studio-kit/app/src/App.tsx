@@ -1804,8 +1804,8 @@ export default function App() {
           <div className="tabs">
             {(
               [
-                ['prd', 'PRD'],
                 ['flow', '流程'],
+                ['prd', 'PRD'],
                 ['fields', '字段'],
                 ['capabilities', '元素能力'],
                 ['changes', '变更']
