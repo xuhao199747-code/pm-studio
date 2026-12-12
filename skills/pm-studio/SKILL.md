@@ -6,6 +6,7 @@ description: >
   适用于写 PRD、补流程、整理字段、出变更说明、继续修改已有功能，
   或要求「一句话把需求文档补齐」的场景。首次使用必须先安装评审界面；
   交付时只给项目 dev 地址（右下角带「评」），评审服务端口只做后台。
+  也负责更新：用户说「更新 pm-studio」时，刷新 skill 并重装项目里的评审界面。
 triggers:
   - 给某个功能做需求 / 一条龙出文档
   - 写 PRD / 需求文档 / 产品方案
@@ -13,6 +14,8 @@ triggers:
   - 整理字段 / 字段字典 / 枚举 / 入参出参
   - 整理本次变更 / 出变更说明 / 交付研发
   - 继续上次那个功能，改一处并同步文档
+  - 更新 pm-studio / 更新 PM Studio / PM skill 更新了
+  - 装一下评审界面 / 接入 PM Studio
 ---
 
 # 产品工坊（PM Studio）
@@ -21,7 +24,7 @@ triggers:
 
 - 仓库：https://github.com/xuhao199747-code/pm-studio
 - 本 skill 在仓库中的路径：`skills/pm-studio`
-- 当前版本：`2.4.12`（变更记录见仓库根目录 `CHANGELOG.md`）
+- 当前版本：`2.4.13`（变更记录见仓库根目录 `CHANGELOG.md`）
 - 安装：
 
 ```bash
@@ -34,24 +37,43 @@ multica skill import \
 维护时不要只改 Multica 里的副本。正确顺序是：改本地仓库 → 提交 → 推送 GitHub →
 在 Multica 点更新。这样每次更新都有 Git 记录，也能回退。
 
-## 更新（用户说「更新 pm-studio」时照做）
+## 更新（用户说「更新 pm-studio」「PM Studio 更新了」时照做）
 
-更新分两件事：skill 说明书，和项目里的评审界面。只更新一个，会出现「文档是新版、界面是旧版」。
+用户不用报版本号。版本以 GitHub `main` 为准，跑完自己读出来再回报。
+更新分三件事：skill 说明书、项目里的评审界面、验证。只做一件会出现「文档新版、界面旧版」。
 
-> 这份说明本身也要是最新版。如果你读到的是旧副本，先按下面第 1 步重新导入一次；从这一版起，用户说「更新 pm-studio」就能照本节自动完成。
+1. 取最新代码，读出这次更新到的版本：
 
-1. 更新 skill：
-   - Multica：`multica skill list --output json` 找到 `pm-studio` 的 id，再执行
-     `multica skill refresh <skill-id>`；也可以让用户在 Skill 列表点「更新」。
-   - 其他环境：`git -C <仓库> pull`，或重新拉 GitHub 的 `skills/pm-studio` 覆盖旧副本。
-   - 不会自动推送：每台机器、每个工作区各有一份，必须对那一份执行 refresh 或重新导入。
-2. 更新评审界面（项目里装过才做）：用最新套件重新运行
-   `install.sh <项目根目录> <dev server 地址>`。它只覆盖 `.pm-studio/app`，
-   保留 `.pm/` 和 `.pm-studio/config.json`。
-3. 验证：
-   - `SKILL.md` 里写 `当前版本：2.4.12`；
-   - 项目 dev 地址右下角只有一个「评」，点击后 URL 不变地打开评审；
+```bash
+KIT="$(mktemp -d)/pm-studio"
+git clone --depth 1 https://github.com/xuhao199747-code/pm-studio.git "$KIT"
+grep -m1 '^## ' "$KIT/CHANGELOG.md"      # 例：## 2.4.13 · 2026-12-13
+```
+
+   本机已有仓库就 `git -C <本地仓库> pull --ff-only`，把下面的 `$KIT` 换成该仓库；
+   不要为了更新删掉本地未提交的改动。
+
+2. 刷新 skill（Multica）：`multica skill list --output json` 找到 `pm-studio` 的 id，
+   执行 `multica skill refresh <skill-id>`。其他环境用 `$KIT/skills/pm-studio` 覆盖旧副本。
+   每台机器各有一份，只刷新你正在用的这一份。
+
+3. 重装项目里的评审界面（项目装过才做）：
+
+```bash
+"$KIT/pm-studio-kit/install.sh" <项目根目录> <项目 dev server 地址>
+```
+
+   地址不用问用户，读 `<项目>/.pm-studio/config.json` 的 `target`。
+   它只覆盖 `.pm-studio/app`，保留 `.pm/` 和 `.pm-studio/config.json`。
+   项目如果是按「构建产物自带入口」接的，再把 `$KIT/pm-studio-kit/app/public/pm-boot.js`
+   和 `pm-launcher.js` 复制到项目 `public/__pm/`。
+
+4. 验证（不写死版本号）：
+   - skill 的 `SKILL.md` 里「当前版本」= 第 1 步读到的版本；
+   - 项目 dev 地址右下角只有一个「评」，点开 URL 不变；
    - 生产构建里没有「评」。
+
+5. 回报用户：一句话说 `旧版本 → 新版本`、这次改了什么，并说明 PRD 没动。
 
 更新不会删除已生成的 PRD：PRD 在 `<项目>/.pm/`，上面的操作都不动它。
 

@@ -317,14 +317,14 @@ git -C /path/to/pm-studio pull
 
 ### 验证是不是新版
 
-- `SKILL.md` 里写 `当前版本：2.4.12`；
+- skill 里「当前版本」= 仓库最新 `CHANGELOG.md` 的版本；
 - 项目 dev 地址右下角只有一个「评」，点击后 URL 不变地打开评审；
 - 把 `pm-studio` skill 的「前置 · 接入」第 2 步重做一遍，确认注入参数没变。
 
 也可以直接对 Agent 说：
 
 ```text
-更新 pm-studio：先读 SKILL.md 的「更新」一节，按里面步骤刷新 skill 和项目里的评审界面。
+更新 pm-studio
 ```
 
 每次改动都写进 [`CHANGELOG.md`](CHANGELOG.md)。
