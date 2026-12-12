@@ -302,7 +302,7 @@ export default function App() {
   const [annotations, setAnnotations] = useState<CapabilityAnnotation[]>([])
   const [changes, setChanges] = useState('')
   const [selection, setSelection] = useState<Selection | null>(null)
-  const [rightTab, setRightTab] = useState<RightTab>('prd')
+  const [rightTab, setRightTab] = useState<RightTab>('flow')
   const [prdEditing, setPrdEditing] = useState(false)
   const [changesEditing, setChangesEditing] = useState(false)
   const [rowMenu, setRowMenu] = useState<RowMenu | null>(null)
@@ -1067,7 +1067,7 @@ export default function App() {
       setActiveFlowId(prd.flowId || flowIdForPrd(prd, flows))
       setSelection(next)
       writeHashSelection(next)
-      if (!keepTab && rightTab !== 'flow') setRightTab('prd')
+      if (!keepTab) setRightTab('flow')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
       postLink([], false)
@@ -1103,7 +1103,7 @@ export default function App() {
       setFlowView('flow')
       setSelection(next)
       writeHashSelection(next)
-      if (!keepTab && rightTab !== 'flow') setRightTab('prd')
+      if (!keepTab) setRightTab('flow')
       if (!prd.demo) flash('这份 PRD 还没有关联原型')
       focusNext.current = true
       postLink(
