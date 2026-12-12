@@ -351,6 +351,9 @@ Agent 会自己读最新版本、刷 Skill、重装界面、核对这三处，�
 
 每次改动都写进 [`CHANGELOG.md`](CHANGELOG.md)。
 
+另外，项目里装过评审界面时，Skill 每次被使用都会先比对自身版本和 `<项目>/.pm-studio/VERSION`；
+不一致就自动重装，不需要用户额外说「更新」。
+
 ## License
 
 [MIT](LICENSE) © 2026 xuhao199747-code
