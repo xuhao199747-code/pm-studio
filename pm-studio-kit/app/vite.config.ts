@@ -9,6 +9,25 @@ import { resolveProjectContext } from './scripts/project-config.mjs'
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url))
 const context = resolveProjectContext(appRoot)
+
+function readPmVersion(): string {
+  const candidates = [
+    path.join(context.configDir, 'VERSION'),
+    path.join(appRoot, '..', 'VERSION'),
+    path.join(appRoot, 'VERSION')
+  ]
+  for (const file of candidates) {
+    try {
+      const value = fs.readFileSync(file, 'utf8').trim()
+      if (value) return value
+    } catch {
+      // 换下一个位置
+    }
+  }
+  return 'unknown'
+}
+
+const PM_VERSION = readPmVersion()
 const projectRoot = context.projectRoot
 const pmDir = context.pmDir
 const DEFAULT_TARGET = context.target
@@ -203,7 +222,7 @@ function pmPlugin(): Plugin {
 
         try {
           if (url.pathname === '/__pm/capabilities' && req.method === 'GET') {
-            return json(res, 200, { writable: !isReadOnly() })
+            return json(res, 200, { writable: !isReadOnly(), version: PM_VERSION })
           }
 
           if (url.pathname === '/__pm/config' && req.method === 'GET') {
@@ -216,7 +235,8 @@ function pmPlugin(): Plugin {
               readonly: isReadOnly(),
               writable: !isReadOnly(),
               configPath: context.configPath,
-              pmExists: fs.existsSync(pmDir)
+              pmExists: fs.existsSync(pmDir),
+              version: PM_VERSION
             })
           }
 

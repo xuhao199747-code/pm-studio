@@ -286,7 +286,8 @@ npm run dev
 
 ## 更新
 
-GitHub 是唯一真源，Multica 里的是副本。更新分两件事，只做一件会出现「文档是新版、界面是旧版」。
+GitHub 是唯一真源，Multica 里的是副本。更新分三件事：Skill、项目里的评审界面、重启并核对版本。
+只刷新 Skill 会出现「文档是新版、界面是旧版」，所以最后一定要对版本。
 
 ### 1. 更新 Skill
 
@@ -315,9 +316,28 @@ git -C /path/to/pm-studio pull
 
 它只覆盖 `<项目>/.pm-studio/app/`，保留 `.pm/` 和 `.pm-studio/config.json`，不会删已生成的 PRD。
 
-### 验证是不是新版
+安装脚本会把套件版本写进 `<项目>/.pm-studio/VERSION`。
 
-- skill 里「当前版本」= 仓库最新 `CHANGELOG.md` 的版本；
+### 3. 重启评审服务
+
+评审服务启动时加载配置，只换文件不重启，页面跑的还是旧代码。关掉评审窗口，
+再双击项目根目录的 `启动评审.command`。安装脚本发现端口被占用时会提示这一步。
+
+### 4. 核对版本
+
+三处必须一致，且都等于仓库最新 `CHANGELOG.md` 的版本：
+
+```bash
+grep -m1 '当前版本' skills/pm-studio/SKILL.md        # Skill 说明书
+cat /path/to/your-app/.pm-studio/VERSION             # 项目里装的评审界面
+curl -s http://127.0.0.1:5174/__pm/capabilities      # 正在跑的评审服务
+```
+
+任何一处对不上（包括 `version: "unknown"`）都说明还有东西是旧的。旧版本没有 `VERSION`
+文件、`capabilities` 也没有 `version` 字段，用这一点判断该重装。
+
+### 页面检查
+
 - 项目 dev 地址右下角只有一个「评」，点击后 URL 不变地打开评审；
 - 把 `pm-studio` skill 的「前置 · 接入」第 2 步重做一遍，确认注入参数没变。
 
@@ -326,6 +346,8 @@ git -C /path/to/pm-studio pull
 ```text
 更新 pm-studio
 ```
+
+Agent 会自己读最新版本、刷 Skill、重装界面、核对这三处，不用报版本号。
 
 每次改动都写进 [`CHANGELOG.md`](CHANGELOG.md)。
 

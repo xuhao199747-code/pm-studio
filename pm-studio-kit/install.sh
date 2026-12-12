@@ -77,6 +77,13 @@ else
 fi
 echo "已复制评审壳到 .pm-studio/app"
 
+KIT_VERSION_FILE="$KIT_DIR/VERSION"
+if [ -f "$KIT_VERSION_FILE" ]; then
+  KIT_VERSION="$(tr -d '[:space:]' < "$KIT_VERSION_FILE")"
+  printf '%s\n' "$KIT_VERSION" > "$PROJECT/.pm-studio/VERSION"
+  echo "已标记评审界面版本：$KIT_VERSION"
+fi
+
 INITIAL_FEATURE="${PM_FEATURE:-}"
 if [ -z "$INITIAL_FEATURE" ] && command -v node >/dev/null 2>&1; then
   INITIAL_FEATURE="$(
@@ -162,3 +169,9 @@ echo "  2. 在项目里注入 pm-launcher.js（仅开发环境，见 skill 的 r
 echo "  3. 打开 ${EFFECTIVE_TARGET}，右下角出现「评」才算接好"
 echo ""
 echo "端口不同改 .pm-studio/config.json 的 target / port 两行。"
+
+if port_in_use "$EFFECTIVE_PORT"; then
+  echo ""
+  echo "注意：评审服务正在运行（端口 $EFFECTIVE_PORT），它加载的还是旧代码。"
+  echo "      关掉评审窗口，再双击项目根目录的「启动评审.command」。"
+fi
